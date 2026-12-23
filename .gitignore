@@ -1,0 +1,18 @@
+# editor/app backups and runtime files
+*.bak
+*.bak.*
+*.orig
+*.save
+*.lock
+*.swp
+*~
+.DS_Store
+# never commit these even if a tracked dir picks them up
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.env
+
+# private per-machine files
+home/.config/git/config.local

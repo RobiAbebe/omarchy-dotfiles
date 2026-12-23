@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# Pin terminal fonts to JetBrainsMono Nerd Font after every boot/login.
+#
+# Terminal configs are regenerated from theme templates (colors only) at
+# theme-set / boot time; without an explicit family those terminals fall back
+# to the fontconfig `monospace` alias, which the system font menu drives.
+# Keep the terminal font constant while leaving the system/UI font to the
+# Font menu (fonts.conf). Runs a few seconds after the session starts via
+# `omarchy-hook post-boot` in autostart.lua.
+
+set -e
+
+TERM_FONT="JetBrainsMono Nerd Font"
+
+if [[ -f ~/.config/alacritty/alacritty.toml ]]; then
+  sed -i "s/family = \".*\"/family = \"$TERM_FONT\"/g" ~/.config/alacritty/alacritty.toml
+fi
+
+if [[ -f ~/.config/ghostty/config ]]; then
+  sed -i "s/font-family = \".*\"/font-family = \"$TERM_FONT\"/g" ~/.config/ghostty/config
+  pkill -SIGUSR2 ghostty 2>/dev/null || true
+fi
+
+if [[ -f ~/.config/kitty/kitty.conf ]]; then
+  sed -i "s/^font_family .*/font_family $TERM_FONT/g" ~/.config/kitty/kitty.conf
+  pkill -USR1 kitty 2>/dev/null || true
+fi
+
+if [[ -f ~/.config/foot/foot.ini ]]; then
+  sed -i "s/^font=.*/font=$TERM_FONT:size=9/g" ~/.config/foot/foot.ini
+fi

@@ -1,0 +1,61 @@
+diff --git a/Panel.qml b/Panel.qml
+index c1021a7..61b56ac 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -28,53 +28,20 @@ Panel {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: ""
+-    iconComponent: borderIcon
++    text: "\ue6ce"
++    fontFamily: "Phosphor"
+     slotSize: Style.bar.iconSlot
+     tooltipText: "Border Studio"
+     onPressed: function(b) { root.toggle() }
+   }
+ 
+-  Component {
+-    id: borderIcon
+-    Item {
+-      anchors.fill: parent
+-      Rectangle {
+-        anchors.fill: parent
+-        anchors.margins: Style.space(1)
+-        radius: Style.space(4)
+-        color: "transparent"
+-        border.width: Style.space(2)
+-        border.color: root.service ? Model.palettes[root.service.paletteIndex].active[0] : root.foreground
+-      }
+-      Rectangle {
+-        anchors.fill: parent
+-        anchors.margins: Style.space(5)
+-        radius: Style.space(2)
+-        color: "transparent"
+-        border.width: Style.space(1)
+-        border.color: root.service ? Model.palettes[root.service.paletteIndex].active[1] : root.foreground
+-      }
+-      Rectangle {
+-        width: Style.space(3)
+-        height: width
+-        anchors.right: parent.right
+-        anchors.bottom: parent.bottom
+-        anchors.rightMargin: Style.space(2)
+-        anchors.bottomMargin: Style.space(2)
+-        radius: width / 2
+-        color: root.service ? Model.palettes[root.service.paletteIndex].active[2] : root.foreground
+-      }
+-    }
+-  }
+-
+   KeyboardPanel {
+     id: popup; anchorItem: button; owner: root; bar: root.bar; open: root.opened
+     focusTarget: catcher; contentWidth: popup.fittedContentWidth(Style.space(420)); contentHeight: popup.fittedContentHeight(body.implicitHeight)
+     PanelKeyCatcher { id: catcher; anchors.fill: parent; onCloseRequested: root.close(); onTabRequested: function(direction) { root.switchPanel(direction) }
+       Column { id: body; width: parent.width; spacing: Style.space(9)
+         Row { width: parent.width; spacing: Style.space(12)
+-          Text { text: "◇"; color: root.foreground; font.family: root.fontFamily; font.pixelSize: Style.font.display }
++          Text { text: "\ue6ce"; color: root.foreground; font.family: "Phosphor"; font.pixelSize: Style.font.display }
+           Column { Text { text: "Border Studio"; color: root.foreground; font.family: root.fontFamily; font.pixelSize: Style.font.title; font.bold: true }
+             Text { text: root.service ? root.service.status : "Window appearance"; color: Qt.darker(root.foreground, 1.4); font.family: root.fontFamily; font.pixelSize: Style.font.caption } }
+         }

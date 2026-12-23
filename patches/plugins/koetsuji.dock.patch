@@ -1,0 +1,156 @@
+diff --git a/Dock.qml b/Dock.qml
+index aa27b02..db0878d 100644
+--- a/Dock.qml
++++ b/Dock.qml
+@@ -696,9 +696,61 @@ Item {
+     }
+   }
+ 
++  // Each workspace's layout is read once and cached. It only changes through
++  // the layout commands, which ask the dock to refresh, or a config reload.
++  property var modes: ({})
++  property var pendingModes: []
++  property int modeGeneration: 0
++  property int modeProcWorkspace: -1
++  property int modeProcGeneration: 0
++
++  function isFloating(workspaceId) {
++    return root.modes[workspaceId] === "floating"
++  }
++
++  function readMode(workspaceId) {
++    if (!(workspaceId >= 1) || root.modes[workspaceId] !== undefined) return
++    if (root.pendingModes.indexOf(workspaceId) === -1) root.pendingModes.push(workspaceId)
++    root.readNextMode()
++  }
++
++  function readNextMode() {
++    if (modeProc.running || root.pendingModes.length === 0) return
++    root.modeProcWorkspace = root.pendingModes.shift()
++    root.modeProcGeneration = root.modeGeneration
++    modeProc.command = ["omarchy-hyprland-workspace-layout-current", String(root.modeProcWorkspace)]
++    modeProc.running = true
++  }
++
++  Process {
++    id: modeProc
++    stdout: StdioCollector {
++      onStreamFinished: {
++        var mode = text.trim()
++        // A read that started before a refresh may predate the change.
++        if (!mode || root.modeProcGeneration !== root.modeGeneration) return
++        var next = Object.assign({}, root.modes)
++        next[root.modeProcWorkspace] = mode
++        root.modes = next
++      }
++    }
++    // Deferred: the process still reports running while it signals exit.
++    onExited: Qt.callLater(root.readNextMode)
++  }
++
+   // Called by the layout commands and after a config reload: one full resync
+   // of what Hyprland knows.
+   function refresh() {
++    root.modes = ({})
++    root.pendingModes = []
++    root.modeGeneration++
++    var monitors = Hyprland.monitors.values
++    for (var i = 0; i < monitors.length; i++) {
++      if (monitors[i].activeWorkspace) root.readMode(monitors[i].activeWorkspace.id)
++    }
++    var workspaces = Hyprland.workspaces.values
++    for (var j = 0; j < workspaces.length; j++) root.readMode(workspaces[j].id)
++
+     Hyprland.refreshMonitors()
+     Hyprland.refreshWorkspaces()
+     Hyprland.refreshToplevels()
+diff --git a/DockWindow.qml b/DockWindow.qml
+index f94fb5a..a486bc8 100644
+--- a/DockWindow.qml
++++ b/DockWindow.qml
+@@ -35,7 +35,9 @@ PanelWindow {
+     }
+     return mode
+   }
+-  readonly property bool shown: !!dock && fullscreenMode < 2
++  readonly property bool shown: !!dock && dock.isFloating(workspaceId) && fullscreenMode < 2
++  onWorkspaceIdChanged: if (dock) dock.readMode(workspaceId)
++  Component.onCompleted: if (dock) dock.readMode(workspaceId)
+ 
+   // Every dimension derives from the tile size.
+   readonly property int tile: settings ? settings.iconSize : 56
+@@ -66,7 +68,7 @@ PanelWindow {
+   implicitWidth: 0
+   implicitHeight: band + overflow
+   exclusionMode: ExclusionMode.Normal
+-  exclusiveZone: shown ? band : 0
++  exclusiveZone: 0
+ 
+   // ---- Hover magnification, like macOS (section 10.2) ---------------------------
+   // The whole row is laid out explicitly, in one pass, from the items' resting
+@@ -1005,6 +1007,7 @@ PanelWindow {
+     z: 1000
+     HoverHandler {
+       id: pointer
++      enabled: window.shown
+       cursorShape: window.hoverId !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+       onPointChanged: {
+         if (!hovered) return
+diff --git a/PopupMenuRow.qml b/PopupMenuRow.qml
+new file mode 100644
+index 0000000..4f42dab
+--- /dev/null
++++ b/PopupMenuRow.qml
+@@ -0,0 +1,52 @@
++import QtQuick
++import qs.Commons
++import qs.Commons as Commons
++import qs.Ui
++
++Rectangle {
++  id: row
++
++  property string text: ""
++  property bool checked: false
++  signal triggered()
++
++  width: parent ? parent.width : 0
++  height: visible ? Style.spacing.popupRowHeight : 0
++  radius: Style.cornerRadius
++  color: rowMouse.containsMouse ? Style.hoverFill : "transparent"
++
++  Text {
++    anchors.verticalCenter: parent.verticalCenter
++    anchors.left: parent.left
++    anchors.leftMargin: Style.spacing.controlPaddingX
++    anchors.right: checkmark.visible ? checkmark.left : parent.right
++    anchors.rightMargin: Style.spacing.controlPaddingX
++    elide: Text.ElideRight
++    textFormat: Text.PlainText
++    text: row.text
++    color: Commons.Color.popups.text
++    font.family: Style.font.family
++    font.pixelSize: Style.font.body
++  }
++
++  Text {
++    id: checkmark
++    visible: row.checked
++    anchors.verticalCenter: parent.verticalCenter
++    anchors.right: parent.right
++    anchors.rightMargin: Style.spacing.controlPaddingX
++    textFormat: Text.PlainText
++    text: "✓"
++    color: Commons.Color.accent
++    font.family: Style.font.family
++    font.pixelSize: Style.font.body
++  }
++
++  MouseArea {
++    id: rowMouse
++    anchors.fill: parent
++    hoverEnabled: true
++    cursorShape: Qt.PointingHandCursor
++    onClicked: row.triggered()
++  }
++}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "robi.agent",
+  "name": "My Agent",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "The coding agent at work, animated: idle mark, working reveal, yellow when it needs you",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "My Agent",
+    "description": "One live mark for the agent that matters most: Claude, Codex, OpenCode and the rest, with needs-you highlighted",
+    "category": "AI",
+    "aliases": [
+      "agent",
+      "agents",
+      "claude"
+    ],
+    "allowMultiple": false
+  }
+}

@@ -1,0 +1,79 @@
+# Paths (relative to $HOME) that live in home/ and are symlinked into place.
+# Add with `dots add <path>`, remove with `dots forget <path>`.
+
+# shell
+.zshrc
+.bashrc
+.bash_profile
+.XCompose
+bin
+
+# hyprland + session
+.config/hypr
+.config/uwsm
+.config/environment.d
+.config/mimeapps.list
+.config/hyprland-mimeapps.list
+.config/xdg-terminals.list
+
+# terminals
+.config/alacritty
+.config/foot
+.config/kitty
+.config/ghostty
+
+# dev tools
+.config/nvim
+.config/tmux
+.config/starship.toml
+.config/git
+.config/mise
+.config/btop
+.config/lazygit
+
+# omarchy settings
+.config/omarchy/shell.json
+.config/omarchy/shell.toml
+.config/omarchy/omasettings.json
+.config/omarchy/omacontrol.json
+.config/omarchy/hotcorners.json
+.config/omarchy/wallarchy.json
+.config/omarchy/webapp-switchboard.json
+.config/omarchy/hooks
+.config/omarchy/bin
+.config/omarchy/extensions
+.config/omarchy/branding
+.config/omarchy/defaults
+.config/omarchy/language
+.config/omarchy/lock-designs
+.config/omarchy/lock-videos
+.config/omarchy/rss
+.config/omarchy/backgrounds
+
+# local themes (git themes are in manifests/themes.tsv)
+.config/omarchy/themes/material-expressive
+.config/omarchy/themes/parchment
+
+# my plugins (third-party ones are in manifests/plugins.tsv)
+.config/omarchy/plugins/com.robi.calendar
+.config/omarchy/plugins/com.robi.window-style
+.config/omarchy/plugins/robi.agent
+.config/omarchy/plugins/robi.agents
+.config/omarchy/plugins/robi.audio
+.config/omarchy/plugins/robi.bar
+.config/omarchy/plugins/robi.bluetooth
+.config/omarchy/plugins/robi.clipboard
+.config/omarchy/plugins/robi.clock
+.config/omarchy/plugins/robi.extra-tray
+.config/omarchy/plugins/robi.indicators
+.config/omarchy/plugins/robi.keyboard-layout
+.config/omarchy/plugins/robi.m3expressive
+.config/omarchy/plugins/robi.media
+.config/omarchy/plugins/robi.menu
+.config/omarchy/plugins/robi.monitor
+.config/omarchy/plugins/robi.network
+.config/omarchy/plugins/robi.osd
+.config/omarchy/plugins/robi.power
+.config/omarchy/plugins/robi.tray
+.config/omarchy/plugins/robi.weather
+.config/omarchy/plugins/robi.youtube-downloader

@@ -1,0 +1,77 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index 1915bb8..3a0f4dc 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -7,8 +7,8 @@ BarWidget {
+   moduleName: "io.zet.todo-list"
+ 
+   readonly property int openCount: panelLoader.item ? panelLoader.item.openCount : 0
+-  readonly property string icon: "󰄲"
+-  readonly property string label: vertical ? icon : icon + " " + openCount
++  readonly property string icon: ""
++  readonly property string label: vertical ? icon : icon
+ 
+   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
+   readonly property bool popoutSwitchClosing: panelLoader.item ? panelLoader.item.popoutSwitchClosing === true : false
+@@ -49,11 +49,27 @@ BarWidget {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: root.label
+-    fixedWidth: root.vertical ? -1 : Style.space(46)
++    text: root.icon
++    fontFamily: "Phosphor"
++    // A bare 27px icon slot by default (same rhythm as every other bar
++    // icon); with only the open-count badge growing the button. The light
++    // ones don't float in a wide centered slot, so the to-do glyph sits
++    // flush against its neighbors instead of ~23px away.
++    fixedWidth: root.vertical ? -1 : (Style.bar.iconSlot + (root.openCount > 0 ? Style.space(19) : 0))
+     tooltipText: root.openCount === 1 ? "1 open to-do" : root.openCount + " open to-dos"
+     onPressed: function(buttonCode) {
+       root.toggle()
+     }
+   }
++
++  Text {
++    anchors.right: button.right
++    anchors.rightMargin: Style.space(5)
++    anchors.verticalCenter: button.verticalCenter
++    visible: !root.vertical && root.openCount > 0
++    text: root.openCount
++    font.family: root.bar.fontFamily
++    font.pixelSize: Style.font.caption
++    color: root.bar.foreground
++  }
+ }
+diff --git a/TodoRow.qml b/TodoRow.qml
+index 6befcf9..3362167 100644
+--- a/TodoRow.qml
++++ b/TodoRow.qml
+@@ -157,12 +157,12 @@ Item {
+       Text {
+         id: checkText
+         anchors.centerIn: parent
+-        text: root.doneNow || root.doneTab ? "󰄲" : "󰄱"
++        text: root.doneNow || root.doneTab ? "" : ""
+         textFormat: Text.PlainText
+         color: root.busy && root.pendingAction === "complete"
+           ? Color.accent
+           : (root.doneNow || root.doneTab ? root.mutedColor : root.foreground)
+-        font.family: root.fontFamily
++        font.family: "Phosphor"
+         font.pixelSize: Style.font.body
+         Behavior on color { ColorAnimation { duration: 120 } }
+       }
+@@ -210,10 +210,10 @@ Item {
+ 
+     Text {
+       id: deleteText
+-      text: "󰅖"
++      text: ""
+       textFormat: Text.PlainText
+       color: root.mutedColor
+-      font.family: root.fontFamily
++      font.family: "Phosphor"
+       font.pixelSize: Style.font.body
+       anchors.verticalCenter: parent.verticalCenter
+       opacity: (hover.containsMouse || root.selected) && !root.busy ? 1 : 0

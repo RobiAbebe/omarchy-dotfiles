@@ -1,0 +1,191 @@
+{
+  "bar": {
+    "background": "none",
+    "id": "robi.bar",
+    "layout": {
+      "center": [],
+      "centerBegin": [
+        {
+          "id": "robi.keyboard-layout"
+        },
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "robi.weather"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Addis Ababa",
+              "zone": "Africa/Addis_Ababa"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "robi.agent"
+        }
+      ],
+      "left": [
+        {
+          "columns": 5,
+          "gridSize": 15,
+          "id": "com.robi.workspace-grid",
+          "rows": 2
+        },
+        {
+          "id": "io.github.iammhador.claude-pulse"
+        },
+        {
+          "id": "io.github.pch.omafeed"
+        },
+        {
+          "id": "omaprocess"
+        },
+        {
+          "id": "io.github.metachow.local-drop"
+        }
+      ],
+      "right": [
+        {
+          "id": "robi.youtube-downloader"
+        },
+        {
+          "id": "zakarch.borders"
+        },
+        {
+          "id": "io.github.rubenmeza.ports"
+        },
+        {
+          "id": "co.klair.wallarchy"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "io.github.gabrielforster.big-cursor",
+          "maxSize": 83
+        },
+        {
+          "id": "herremig.webapp-switchboard"
+        },
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.camera"
+        },
+        {
+          "id": "robi.extra-tray",
+          "mode": "both"
+        },
+        {
+          "format": "ddd d MMM HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "robi.bluetooth"
+        },
+        {
+          "id": "robi.audio"
+        },
+        {
+          "id": "robi.network"
+        },
+        {
+          "id": "omarchy.mv7plus"
+        },
+        {
+          "id": "robi.power",
+          "showIcon": true,
+          "showPercentage": true
+        },
+        {
+          "id": "omarchy.menu"
+        }
+      ],
+      "tray": [
+        {
+          "id": "superwhisper.panel"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "robi.clipboard",
+    "robi.osd",
+    "robi.dock"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock",
+    "omarchy.clipboard",
+    "omarchy.osd",
+    "omarchy.battery"
+  ],
+  "dock": {
+    "background": "none",
+    "pinned": [
+      "folio",
+      "google-chrome",
+      "omawrite",
+      "X",
+      "YouTube"
+    ],
+    "position": "right",
+    "visibility": "off"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "com.robi.window-style"
+    },
+    {
+      "id": "io.github.ctl0v0.keybinding-guide"
+    },
+    {
+      "design": "rain",
+      "id": "io.github.sirjul1337.lock-explorer"
+    },
+    {
+      "id": "robi.clipboard"
+    },
+    {
+      "id": "robi.osd"
+    },
+    {
+      "id": "robi.dock"
+    },
+    {
+      "id": "io.voxtype.settings"
+    }
+  ],
+  "version": 1
+}

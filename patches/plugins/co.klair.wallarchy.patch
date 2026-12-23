@@ -1,0 +1,15 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index e756f44..77decf0 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -111,8 +111,8 @@ BarWidget {
+       anchors.verticalCenter: parent.verticalCenter
+       width: Style.bar.iconSlot
+       height: Style.bar.iconSlot
+-      text: root.rotateMinutes > 0 ? "󰑖" : "󰋩"
+-      fontFamily: root.fontFamily
++      text: root.rotateMinutes > 0 ? "" : ""
++      fontFamily: "Phosphor"
+       fontSize: Style.font.icon
+       color: root.foreground
+       opacity: root.working ? 0.5 : 1

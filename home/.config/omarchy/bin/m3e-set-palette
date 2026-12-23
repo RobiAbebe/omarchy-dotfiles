@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+import sys
+import os
+import subprocess
+
+PALETTES = {
+    "violet": {
+        "name": "Baseline Violet",
+        "primary": "#D0BCFF",
+        "primary_container": "#4F378B",
+        "on_primary": "#381E72",
+        "on_primary_container": "#EADDFF",
+        "secondary": "#CCC2DC",
+        "tertiary": "#EFB8C8",
+        "tertiary_container": "#633B48",
+        "surface": "#141218",
+        "surface_container_low": "#1D1B20",
+        "surface_container": "#211F26",
+        "surface_container_high": "#2B2930",
+        "outline": "#938F99",
+        "outline_variant": "#49454F",
+        "accent": "#D0BCFF",
+        "selection": "#4F378B",
+    },
+    "sapphire": {
+        "name": "Ocean Sapphire",
+        "primary": "#A1C9FF",
+        "primary_container": "#00497D",
+        "on_primary": "#00325A",
+        "on_primary_container": "#D1E4FF",
+        "secondary": "#BCC7DB",
+        "tertiary": "#8BD6DE",
+        "tertiary_container": "#004F56",
+        "surface": "#10141A",
+        "surface_container_low": "#191C22",
+        "surface_container": "#1D2027",
+        "surface_container_high": "#242A36",
+        "outline": "#8C9199",
+        "outline_variant": "#43474E",
+        "accent": "#A1C9FF",
+        "selection": "#00497D",
+    },
+    "emerald": {
+        "name": "Emerald Forest",
+        "primary": "#84D99C",
+        "primary_container": "#005232",
+        "on_primary": "#003921",
+        "on_primary_container": "#A0F6B7",
+        "secondary": "#B7CCB9",
+        "tertiary": "#7CD9D7",
+        "tertiary_container": "#004F4E",
+        "surface": "#0F1511",
+        "surface_container_low": "#171D18",
+        "surface_container": "#1B211C",
+        "surface_container_high": "#242E28",
+        "outline": "#8A938B",
+        "outline_variant": "#414942",
+        "accent": "#84D99C",
+        "selection": "#005232",
+    },
+    "amber": {
+        "name": "Sunset Amber",
+        "primary": "#FFBA38",
+        "primary_container": "#5C4200",
+        "on_primary": "#412D00",
+        "on_primary_container": "#FFDE9F",
+        "secondary": "#D8C4A3",
+        "tertiary": "#FFB787",
+        "tertiary_container": "#6E3A15",
+        "surface": "#17130B",
+        "surface_container_low": "#201B11",
+        "surface_container": "#241F15",
+        "surface_container_high": "#2F281D",
+        "outline": "#978F82",
+        "outline_variant": "#4B453B",
+        "accent": "#FFBA38",
+        "selection": "#5C4200",
+    },
+    "ruby": {
+        "name": "Ruby Coral",
+        "primary": "#FFB3B8",
+        "primary_container": "#733338",
+        "on_primary": "#561D23",
+        "on_primary_container": "#FFDAD9",
+        "secondary": "#E4BEBE",
+        "tertiary": "#E8C376",
+        "tertiary_container": "#5A4300",
+        "surface": "#1A1112",
+        "surface_container_low": "#22191A",
+        "surface_container": "#271D1E",
+        "surface_container_high": "#322426",
+        "outline": "#9A8C8C",
+        "outline_variant": "#504343",
+        "accent": "#FFB3B8",
+        "selection": "#733338",
+    },
+    "amethyst": {
+        "name": "Amethyst Glow",
+        "primary": "#F2B0FF",
+        "primary_container": "#6E2E82",
+        "on_primary": "#521466",
+        "on_primary_container": "#FAD7FF",
+        "secondary": "#D8BFD8",
+        "tertiary": "#BCC2FF",
+        "tertiary_container": "#3A4278",
+        "surface": "#161118",
+        "surface_container_low": "#1F1822",
+        "surface_container": "#231C27",
+        "surface_container_high": "#2D2331",
+        "outline": "#968B96",
+        "outline_variant": "#4B424B",
+        "accent": "#F2B0FF",
+        "selection": "#6E2E82",
+    },
+    "cyan": {
+        "name": "Cyan Aurora",
+        "primary": "#80D5E4",
+        "primary_container": "#004F58",
+        "on_primary": "#00363D",
+        "on_primary_container": "#A4EEFC",
+        "secondary": "#B1CBD0",
+        "tertiary": "#9BD0F5",
+        "tertiary_container": "#164966",
+        "surface": "#0B1517",
+        "surface_container_low": "#141E20",
+        "surface_container": "#182224",
+        "surface_container_high": "#212D30",
+        "outline": "#869295",
+        "outline_variant": "#3F484B",
+        "accent": "#80D5E4",
+        "selection": "#004F58",
+    },
+    "monochrome": {
+        "name": "Monochrome",
+        "primary": "#C7C5D0",
+        "primary_container": "#46464F",
+        "on_primary": "#303036",
+        "on_primary_container": "#E4E1EC",
+        "secondary": "#C8C6C9",
+        "tertiary": "#B9C7D4",
+        "tertiary_container": "#3C4852",
+        "surface": "#121316",
+        "surface_container_low": "#1B1C1F",
+        "surface_container": "#1F2023",
+        "surface_container_high": "#272A30",
+        "outline": "#909094",
+        "outline_variant": "#46464A",
+        "accent": "#C7C5D0",
+        "selection": "#46464F",
+    }
+}
+
+def generate_colors_toml(p):
+    return f"""# Material 3 Expressive — {p['name']}
+mode = "dark"
+accent = "{p['accent']}"
+selection = "{p['selection']}"
+muted = "{p['outline']}"
+
+background = "{p['surface']}"
+dark_background = "{p['surface_container_low']}"
+darker_background = "{p['surface']}"
+lighter_background = "{p['surface_container']}"
+
+foreground = "#E6E0E9"
+dark_foreground = "{p['outline']}"
+light_foreground = "#CAC4D0"
+bright_foreground = "#FFFFFF"
+
+red = "#F2B8B5"
+yellow = "{p['tertiary']}"
+orange = "#E8A87C"
+green = "#82D48C"
+cyan = "{p['tertiary']}"
+blue = "{p['primary']}"
+magenta = "{p['primary']}"
+brown = "#8B7060"
+
+bright_red = "#F9DEDC"
+bright_yellow = "#FFD8E4"
+bright_green = "#B4E8BA"
+bright_cyan = "#B8F0EC"
+bright_blue = "#D8E4FF"
+bright_magenta = "#E8DEF8"
+
+primary = "{p['primary']}"
+on_primary = "{p['on_primary']}"
+primary_container = "{p['primary_container']}"
+on_primary_container = "{p['on_primary_container']}"
+inverse_primary = "{p['primary']}"
+
+secondary = "{p['secondary']}"
+on_secondary = "#332D41"
+secondary_container = "#4A4458"
+on_secondary_container = "#E8DEF8"
+
+tertiary = "{p['tertiary']}"
+on_tertiary = "#492532"
+tertiary_container = "{p['tertiary_container']}"
+on_tertiary_container = "#FFD8E4"
+
+error = "#F2B8B5"
+on_error = "#601410"
+error_container = "#8C1D18"
+on_error_container = "#F9DEDC"
+
+surface_dim = "{p['surface']}"
+surface_bright = "{p['surface_container_high']}"
+surface_container_lowest = "{p['surface']}"
+surface_container_low = "{p['surface_container_low']}"
+surface_container = "{p['surface_container']}"
+surface_container_high = "{p['surface_container_high']}"
+surface_container_highest = "{p['surface_container_high']}"
+
+on_surface = "#E6E0E9"
+surface_variant = "{p['outline_variant']}"
+on_surface_variant = "#CAC4D0"
+
+inverse_surface = "#E6E0E9"
+inverse_on_surface = "#322F35"
+
+outline = "{p['outline']}"
+outline_variant = "{p['outline_variant']}"
+"""
+
+def generate_shell_toml(p):
+    return f"""# Material 3 Expressive — {p['name']}
+
+[bar]
+background       = "{p['surface']}"
+background-alpha = 1.0
+text             = "#E6E0E9"
+active           = "{p['primary']}"
+scale-with-font  = true
+size-horizontal  = 30
+size-vertical    = 30
+
+[hyprland]
+active-border            = "{p['primary']} {p['tertiary']} 45deg"
+active-border-foreground = "#E6E0E9"
+
+[controls]
+normal-color        = "#E6E0E9"
+normal-fill-alpha   = 0.04
+normal-border       = "{p['outline']}"
+normal-border-width = 1
+normal-border-alpha = 0.35
+
+hover-cursor-color        = "{p['primary']}"
+hover-cursor-fill-alpha   = 0.12
+hover-cursor-border       = "{p['primary']}"
+hover-cursor-border-width = 1
+hover-cursor-border-alpha = 0.45
+
+focus-color        = "{p['primary']}"
+focus-fill-alpha   = 0.12
+focus-border       = "{p['primary']}"
+focus-border-width = 2
+focus-border-alpha = 0.60
+
+selected-color        = "{p['primary']}"
+selected-fill-alpha   = 0.20
+selected-border       = "{p['primary']}"
+selected-border-width = 1
+selected-border-alpha = 0.60
+
+pressed-fill-alpha   = 0.25
+selection-fill-alpha = 0.35
+
+[font]
+base-size = 12
+
+[spacing]
+scale = 1.0
+scale-with-font = true
+
+[popups]
+background       = "{p['surface_container_high']}"
+background-alpha = 0.98
+text             = "#E6E0E9"
+border           = "{p['outline_variant']}"
+border-alpha     = 0.80
+border-width     = 1
+
+[tooltip]
+background       = "{p['surface_container_high']}"
+background-alpha = 0.92
+text             = "#E6E0E9"
+border           = "{p['outline']}"
+border-alpha     = 0.80
+
+[notifications]
+background       = "{p['surface_container_high']}"
+background-alpha = 0.88
+text             = "#E6E0E9"
+border           = "{p['primary']} {p['tertiary']} 45deg"
+border-alpha     = 0.80
+border-width     = 1
+countdown        = "{p['primary']}"
+
+[launcher]
+background                = "{p['surface_container']}"
+background-alpha          = 0.85
+text                      = "#E6E0E9"
+border                    = "{p['outline_variant']}"
+border-alpha              = 0.80
+scrim                     = "{p['surface']}"
+scrim-alpha               = 0.50
+selected-background       = "{p['primary_container']}"
+selected-background-alpha = 0.90
+selected-text             = "#FFFFFF"
+selected-border           = "{p['primary']}"
+selected-border-alpha     = 0.50
+
+[menu]
+background                = "{p['surface_container_high']}"
+background-alpha          = 0.98
+text                      = "#E6E0E9"
+border                    = "{p['outline_variant']}"
+border-alpha              = 0.80
+scrim                     = "{p['surface']}"
+scrim-alpha               = 0.00
+selected-background       = "{p['primary_container']}"
+selected-background-alpha = 0.50
+selected-text             = "#FFFFFF"
+selected-border           = "{p['primary']}"
+selected-border-alpha     = 0.50
+
+[polkit]
+background       = "{p['surface_container_high']}"
+background-alpha = 0.88
+text             = "#E6E0E9"
+text-error       = "#F2B8B5"
+border           = "{p['outline']}"
+border-error     = "#F2B8B5"
+border-alpha     = 0.80
+scrim            = "{p['surface']}"
+scrim-alpha      = 0.50
+accent           = "{p['primary']}"
+
+[lock]
+background       = "{p['surface_container_low']}"
+background-alpha = 0.75
+text             = "#E6E0E9"
+placeholder      = "{p['outline']}"
+text-error       = "#F2B8B5"
+border           = "{p['outline_variant']}"
+border-active    = "{p['primary']}"
+border-error     = "#F2B8B5"
+border-alpha     = 0.80
+selection        = "{p['primary']}"
+selection-alpha  = 0.45
+
+[image-picker]
+scrim                   = "{p['surface']}"
+scrim-alpha             = 0.55
+text                    = "#E6E0E9"
+selected-border         = "{p['primary']}"
+selected-border-alpha   = 1.0
+unselected-border       = "{p['outline']}"
+unselected-border-alpha = 0.35
+"""
+
+def generate_hyprland_lua(p):
+    return f"""-- Material 3 Expressive — Hyprland bouncy animations + M3E borders ({p['name']})
+hl.curve("m3_spatial_fast",    {{ type = "bezier", points = {{ {{ 0.42, 1.67 }}, {{ 0.21, 0.90 }} }} }})
+hl.curve("m3_spatial_default", {{ type = "bezier", points = {{ {{ 0.38, 1.21 }}, {{ 0.22, 1.00 }} }} }})
+hl.curve("m3_spatial_slow",   {{ type = "bezier", points = {{ {{ 0.39, 1.29 }}, {{ 0.35, 0.98 }} }} }})
+hl.curve("m3_effects_fast",    {{ type = "bezier", points = {{ {{ 0.31, 0.94 }}, {{ 0.34, 1.00 }} }} }})
+hl.curve("m3_effects_default", {{ type = "bezier", points = {{ {{ 0.34, 0.80 }}, {{ 0.34, 1.00 }} }} }})
+hl.curve("m3_effects_slow",   {{ type = "bezier", points = {{ {{ 0.34, 0.88 }}, {{ 0.34, 1.00 }} }} }})
+
+hl.config({{
+  decoration = {{
+    rounding = 12,
+  }},
+}})
+
+local active_border_color = {{ colors = {{ "{p['primary']}", "{p['tertiary']}" }}, angle = 45 }}
+local inactive_border_color = "rgba({p['outline_variant'].lstrip('#')}aa)"
+
+hl.config({{
+  general = {{
+    col = {{
+      active_border = active_border_color,
+      inactive_border = inactive_border_color,
+    }},
+  }},
+  group = {{
+    col = {{
+      border_active = active_border_color,
+      border_inactive = inactive_border_color,
+    }},
+  }},
+}})
+
+hl.animation({{ enabled = true, leaf = "global", speed = 1.0, bezier = "m3_spatial_default" }})
+hl.animation({{ enabled = true, leaf = "windowsIn", speed = 4.2, bezier = "m3_spatial_fast", style = "popin 65%" }})
+hl.animation({{ enabled = true, leaf = "windowsOut", speed = 3.5, bezier = "m3_effects_fast", style = "popin 80%" }})
+hl.animation({{ enabled = true, leaf = "windowsMove", speed = 4.0, bezier = "m3_spatial_default" }})
+hl.animation({{ enabled = true, leaf = "fadeIn", speed = 2.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "fadeOut", speed = 2.5, bezier = "m3_effects_fast" }})
+hl.animation({{ enabled = true, leaf = "fadeSwitch", speed = 3.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "fadeShadow", speed = 3.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "fadeDim", speed = 3.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "border", speed = 4.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "borderangle", speed = 8.0, bezier = "m3_effects_default" }})
+hl.animation({{ enabled = true, leaf = "workspaces", speed = 5.0, bezier = "m3_spatial_default", style = "fade" }})
+hl.animation({{ enabled = true, leaf = "specialWorkspace", speed = 5.0, bezier = "m3_spatial_default" }})
+
+hl.config({{
+  decoration = {{
+    rounding = 16,
+    blur = {{
+      enabled = true,
+      size = 8,
+      passes = 3,
+      new_optimizations = true,
+      vibrancy = 0.2,
+      noise = 0.02,
+      brightness = 1.0,
+      contrast = 0.95,
+    }},
+  }},
+}})
+hl.layer_rule({{ match = {{ namespace = "omarchy-bar" }}, blur = true }})
+hl.layer_rule({{ match = {{ namespace = "omarchy-launcher" }}, blur = true }})
+hl.layer_rule({{ match = {{ namespace = "omarchy-notifications" }}, blur = true }})
+hl.layer_rule({{ match = {{ namespace = "quick-notes" }}, blur = true }})
+hl.layer_rule({{ match = {{ namespace = "robi.m3expressive" }}, blur = true }})
+
+hl.env("XCURSOR_SIZE", "28")
+"""
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: m3e-set-palette <palette_id>")
+        print("Available palettes: " + ", ".join(PALETTES.keys()))
+        sys.exit(1)
+
+    palette_id = sys.argv[1].lower()
+    if palette_id not in PALETTES:
+        print(f"Error: Unknown palette '{palette_id}'. Available: " + ", ".join(PALETTES.keys()))
+        sys.exit(1)
+
+    p = PALETTES[palette_id]
+    home = os.environ.get("HOME", "/home/robi")
+    theme_dir = os.path.join(home, ".config/omarchy/themes/material-expressive")
+    state_theme_dir = os.path.join(home, ".local/state/omarchy/current/theme")
+    user_shell_toml = os.path.join(home, ".config/omarchy/shell.toml")
+
+    os.makedirs(theme_dir, exist_ok=True)
+
+    colors_content = generate_colors_toml(p)
+    shell_content = generate_shell_toml(p)
+    hyprland_content = generate_hyprland_lua(p)
+
+    with open(os.path.join(theme_dir, "colors.toml"), "w") as f:
+        f.write(colors_content)
+    with open(os.path.join(theme_dir, "shell.toml"), "w") as f:
+        f.write(shell_content)
+    with open(os.path.join(theme_dir, "hyprland.lua"), "w") as f:
+        f.write(hyprland_content)
+
+    with open(os.path.join(theme_dir, "current-palette.txt"), "w") as f:
+        f.write(palette_id)
+
+    user_shell_content = f"""# Material 3 Expressive user overrides ({p['name']})
+[bar]
+background       = "{p['surface']}"
+background-alpha = 1.0
+text             = "#FFFFFF"
+active           = "{p['primary']}"
+scale-with-font  = true
+size-horizontal  = 30
+size-vertical    = 30
+
+[font]
+base-size = 12
+
+[menu]
+background-alpha = 0.98
+scrim-alpha = 0.00
+
+[popups]
+background-alpha = 0.98
+"""
+    with open(user_shell_toml, "w") as f:
+        f.write(user_shell_content)
+
+    theme_name_file = os.path.join(home, ".local/state/omarchy/current/theme.name")
+    current_theme = ""
+    if os.path.exists(theme_name_file):
+        with open(theme_name_file, "r") as f:
+            current_theme = f.read().strip()
+
+    if "material" in current_theme.lower() or not current_theme:
+        if os.path.exists(state_theme_dir):
+            with open(os.path.join(state_theme_dir, "colors.toml"), "w") as f:
+                f.write(colors_content)
+            with open(os.path.join(state_theme_dir, "shell.toml"), "w") as f:
+                f.write(shell_content)
+            with open(os.path.join(state_theme_dir, "hyprland.lua"), "w") as f:
+                f.write(hyprland_content)
+
+        subprocess.run(["hyprctl", "reload"], check=False)
+        subprocess.run(["omarchy", "theme", "refresh"], check=False)
+        subprocess.run(["omarchy", "restart", "shell"], check=False)
+
+    print(f"Applied Material 3 Expressive palette: {p['name']} ({palette_id})")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index 208de30..57f7c7f 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -16,7 +16,8 @@ BarWidget {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: "󰌌"
++    text: ""
++    fontFamily: "Phosphor"
+     tooltipText: !root.service || !root.learningKnown ? "Keybinding Guide is starting"
+       : (root.learningEnabled ? "Disable Learning Mode" : "Enable Learning Mode")
+     onPressed: function(buttonCode) {

@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+# Look up the UEFI boot entry number for Windows Boot Manager dynamically
+win_num=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[[:space:]]\+Windows Boot Manager.*/\1/p' | head -n1)
+
+if [[ -z "$win_num" ]]; then
+  notify-send -u critical "Reboot to Windows" "Could not find 'Windows Boot Manager' in UEFI boot entries."
+  exit 1
+fi
+
+# Prompt for password via Omarchy's graphical polkit dialog to set BootNext
+cmd=(efibootmgr --bootnext "$win_num")
+omarchy-shell -q omarchy.polkit expect "${cmd[*]}" "Reboot to Windows needs permission to set the next UEFI boot entry" || true
+
+if pkexec "${cmd[@]}" >/dev/null 2>&1; then
+  :
+else
+  status=$?
+  # 126 = dismissed/cancelled by user; only notify on actual failures
+  if [[ "$status" -ne 126 ]]; then
+    notify-send -u critical "Reboot to Windows" "Authentication failed or could not set UEFI BootNext."
+  fi
+  exit 1
+fi
+
+# Verify BootNext was actually written before rebooting
+if ! efibootmgr | grep -q "^BootNext: ${win_num}$"; then
+  notify-send -u critical "Reboot to Windows" "UEFI BootNext verification failed; aborting reboot."
+  exit 1
+fi
+
+exec omarchy-system reboot

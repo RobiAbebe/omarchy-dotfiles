@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "com.robi.window-style",
+  "name": "Window Style",
+  "version": "1.0.0",
+  "author": "robi",
+  "description": "Adjust tiling gaps, window border radius, border thickness and border color from the bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Window Style",
+    "description": "Gaps, rounding, border size and border color",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

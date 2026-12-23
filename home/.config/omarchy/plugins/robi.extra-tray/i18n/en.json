@@ -1,0 +1,7 @@
+{
+  "section.title": "Extra Tray",
+  "section.empty": "Move widgets to the left of the tray to place them here.",
+  "mode.both": "Inline + Popup",
+  "mode.popup": "Popup only",
+  "mode.inline": "Inline only"
+}

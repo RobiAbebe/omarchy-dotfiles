@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "robi.extra-tray",
+  "name": "Extra Tray",
+  "version": "1.0.0",
+  "author": "robi",
+  "description": "Collapses bar widgets on the left of omarchy.tray into omarchy.tray's popup and inline drawer. Restores original tray behavior when disabled.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Extra Tray",
+    "description": "Moves bar widgets on the left of omarchy.tray into omarchy.tray",
+    "category": "System",
+    "aliases": [
+      "tray",
+      "fold",
+      "collapse",
+      "extra-tray"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "mode": "both",
+      "animationDuration": 200,
+      "collapseDelay": 240,
+      "gridColumns": 4,
+      "exclude": ""
+    },
+    "schema": [
+      {
+        "key": "mode",
+        "type": "enum",
+        "label": "Expansion mode",
+        "description": "both: hover expands inline and click opens tray popup. popup: only show in tray popup. inline: only expand inline on hover.",
+        "options": [
+          "both",
+          "popup",
+          "inline"
+        ],
+        "defaultValue": "both"
+      },
+      {
+        "key": "animationDuration",
+        "type": "integer",
+        "label": "Animation duration (ms)",
+        "description": "How long inline expand and collapse animations take.",
+        "min": 0,
+        "max": 1000,
+        "step": 20,
+        "defaultValue": 200
+      },
+      {
+        "key": "collapseDelay",
+        "type": "integer",
+        "label": "Collapse delay (ms)",
+        "description": "How long to wait after the pointer leaves before collapsing inline icons.",
+        "min": 0,
+        "max": 3000,
+        "step": 40,
+        "defaultValue": 240
+      },
+      {
+        "key": "gridColumns",
+        "type": "integer",
+        "label": "Popup grid columns",
+        "description": "Maximum number of icon columns in the tray popup.",
+        "min": 2,
+        "max": 8,
+        "step": 1,
+        "defaultValue": 4
+      },
+      {
+        "key": "exclude",
+        "type": "string",
+        "label": "Always-visible widget IDs",
+        "description": "Comma-separated widget IDs on the left of the tray that should stay visible on the bar.",
+        "defaultValue": ""
+      }
+    ]
+  }
+}

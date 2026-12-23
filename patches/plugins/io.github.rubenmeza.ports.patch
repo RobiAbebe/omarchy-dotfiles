@@ -1,0 +1,66 @@
+diff --git a/Panel.qml b/Panel.qml
+index 21077cc..cf2da16 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -158,7 +158,8 @@ Panel {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: root.count > 0 ? "󰒋 " + root.count : "󰒋"
++    text: ""
++    fontFamily: "Phosphor"
+     dimmed: root.count === 0
+     tooltipText: root.count === 0
+       ? "No dev servers listening"
+@@ -166,6 +167,17 @@ Panel {
+     onPressed: function(buttonCode) { root.toggle() }
+   }
+ 
++  Text {
++    anchors.right: button.right
++    anchors.rightMargin: Style.space(4)
++    anchors.verticalCenter: button.verticalCenter
++    visible: root.count > 0
++    text: root.count
++    font.family: root.bar.fontFamily
++    font.pixelSize: Style.font.caption
++    color: root.foreground
++  }
++
+   KeyboardPanel {
+     id: panel
+     anchorItem: button
+@@ -417,27 +429,27 @@ Panel {
+ 
+         PanelActionButton {
+           visible: row.server.browsable
+-          iconText: "󰖟"
++          iconText: ""
++          fontFamily: "Phosphor"
+           tooltipText: "Open " + scanner.urlFor(row.server)
+           foreground: root.foreground
+-          fontFamily: root.fontFamily
+           onClicked: scanner.openServer(row.server)
+         }
+ 
+         PanelActionButton {
+-          iconText: "󰆏"
++          iconText: ""
++          fontFamily: "Phosphor"
+           tooltipText: "Copy " + scanner.urlFor(row.server)
+           foreground: root.foreground
+-          fontFamily: root.fontFamily
+           onClicked: scanner.copyServer(row.server)
+         }
+ 
+         PanelActionButton {
+-          iconText: "󰝤"
++          iconText: ""
++          fontFamily: "Phosphor"
+           tooltipText: "Stop"
+           foreground: root.foreground
+           hoverColor: root.urgent
+-          fontFamily: root.fontFamily
+           onClicked: root.askStop(row.server)
+         }
+       }

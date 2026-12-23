@@ -1,0 +1,70 @@
+# Material 3 Expressive — Monochrome
+mode = "dark"
+accent = "#C7C5D0"
+selection = "#46464F"
+muted = "#909094"
+
+background = "#121316"
+dark_background = "#1B1C1F"
+darker_background = "#121316"
+lighter_background = "#1F2023"
+
+foreground = "#E6E0E9"
+dark_foreground = "#909094"
+light_foreground = "#CAC4D0"
+bright_foreground = "#FFFFFF"
+
+red = "#F2B8B5"
+yellow = "#B9C7D4"
+orange = "#E8A87C"
+green = "#82D48C"
+cyan = "#B9C7D4"
+blue = "#C7C5D0"
+magenta = "#C7C5D0"
+brown = "#8B7060"
+
+bright_red = "#F9DEDC"
+bright_yellow = "#FFD8E4"
+bright_green = "#B4E8BA"
+bright_cyan = "#B8F0EC"
+bright_blue = "#D8E4FF"
+bright_magenta = "#E8DEF8"
+
+primary = "#C7C5D0"
+on_primary = "#303036"
+primary_container = "#46464F"
+on_primary_container = "#E4E1EC"
+inverse_primary = "#C7C5D0"
+
+secondary = "#C8C6C9"
+on_secondary = "#332D41"
+secondary_container = "#4A4458"
+on_secondary_container = "#E8DEF8"
+
+tertiary = "#B9C7D4"
+on_tertiary = "#492532"
+tertiary_container = "#3C4852"
+on_tertiary_container = "#FFD8E4"
+
+error = "#F2B8B5"
+on_error = "#601410"
+error_container = "#8C1D18"
+on_error_container = "#F9DEDC"
+
+surface_dim = "#121316"
+surface_bright = "#272A30"
+surface_container_lowest = "#121316"
+surface_container_low = "#1B1C1F"
+surface_container = "#1F2023"
+surface_container_high = "#272A30"
+surface_container_highest = "#272A30"
+
+on_surface = "#E6E0E9"
+surface_variant = "#46464A"
+on_surface_variant = "#CAC4D0"
+
+inverse_surface = "#E6E0E9"
+inverse_on_surface = "#322F35"
+
+outline = "#909094"
+outline_variant = "#46464A"

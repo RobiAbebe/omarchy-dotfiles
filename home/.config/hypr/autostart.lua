@@ -1,0 +1,6 @@
+-- Extra autostart processes.
+-- o.launch_on_start("my-service")
+
+-- Apply the macOS cursor theme on every login (env vars in looknfeel.lua set
+-- it for GTK/apps; this pushes it to the live Hyprland compositor too).
+o.exec_on_start("hyprctl setcursor MacTahoe-cursors 24")

@@ -1,0 +1,30 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index af2f218..3529059 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -65,7 +65,8 @@ BarWidget {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
+-    text: "󰔎"
++    text: ""
++    fontFamily: "Phosphor"
+     dimmed: !root.nightActive
+     tooltipText: root.opened ? "" : (
+       (root.currentTemp ? root.currentTemp + "K · " : "") + (root.statusLine || "Night Light")
+diff --git a/Panel.qml b/Panel.qml
+index 0686d4d..d7f972a 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -201,9 +201,9 @@ Panel {
+           fontFamily: root.contentFontFamily
+           iconComponent: Component {
+             Text {
+-              text: "󰔎"
++              text: ""
+               color: root.contentForeground
+-              font.family: root.contentFontFamily
++              font.family: "Phosphor"
+               font.pixelSize: Style.font.display
+               opacity: root.nightlightService && root.nightlightService.enabled ? 1.0 : 0.55
+             }

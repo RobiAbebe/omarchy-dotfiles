@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "robi.youtube-downloader",
+  "name": "YouTube Downloader",
+  "version": "1.0.0",
+  "author": "robi",
+  "description": "Download YouTube video or audio from the Omarchy bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "YouTube Downloader",
+    "description": "Paste a YouTube link and choose video or audio quality.",
+    "category": "Media",
+    "allowMultiple": false
+  }
+}

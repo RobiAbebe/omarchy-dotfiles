@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "com.robi.calendar",
+  "name": "Calendar",
+  "version": "1.0.0",
+  "author": "Robi",
+  "license": "MIT",
+  "description": "A fast, keyboard-driven calendar with genuine two-way Google Calendar sync.",
+  "kinds": ["bar-widget"],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Calendar",
+    "description": "Month, week, day and agenda views in a native Omarchy panel, with two-way Google Calendar sync and local-first storage.",
+    "category": "Productivity",
+    "aliases": ["calendar", "agenda", "events", "google-calendar"],
+    "allowMultiple": false,
+    "defaultSection": "center",
+    "defaults": {
+      "refreshIntervalSec": 20
+    },
+    "schema": [
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "min": 5,
+        "max": 300,
+        "step": 5,
+        "defaultValue": 20,
+        "description": "How often the open panel refreshes its cached data while the daemon syncs in the background."
+      }
+    ]
+  }
+}

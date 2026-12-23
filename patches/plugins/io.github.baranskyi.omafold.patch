@@ -1,0 +1,714 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index cd2079c..df85ae8 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -20,7 +20,9 @@ BarWidget {
+   property double lastWantedAt: 0
+   property double lastInteractionAt: 0
+   property bool menuOpen: false
+-  readonly property bool opened: menuOpen
++  readonly property bool dropdownMode: DrawerModel.booleanValue(setting("dropdownMode", true), true)
++  property bool dropdownOpen: false
++  readonly property bool opened: menuOpen || dropdownOpen
+ 
+   readonly property var excludedIds: DrawerModel.normalizeList(setting("exclude", ""))
+   readonly property var alwaysHiddenIds: DrawerModel.normalizeList(setting("alwaysHidden", ""))
+@@ -49,7 +51,7 @@ BarWidget {
+   // Poll quickly only while something can change under the pointer. At rest
+   // the hover and popout signals below wake the controller immediately.
+   readonly property bool busy: (expanded && !pinnedOpen && !menuOpen) || runningAnimations.length > 0
+-    || suppressHoverUntilExit || opener.tooltipHovered
++    || suppressHoverUntilExit || opener.tooltipHovered || (dropdownMode && trayDropdown && trayDropdown.containsMouse)
+ 
+   visible: ownerSlot === null || controlledCount > 0
+   implicitWidth: visible ? opener.implicitWidth : 0
+@@ -82,9 +84,13 @@ BarWidget {
+       // qmllint disable missing-property
+       if (node.moduleName === root.moduleName && node.activeItem === root) {
+       // qmllint enable missing-property
+-        ownerSlot = node
+-        slotRow = node.parent
+-        return true
++        var slot = (node.owner && node.owner.widgetKey !== undefined) ? node.owner : node
++        while (slot && slot.parent && slot.parent.parent && slot.parent.widgetKey !== undefined) {
++          slot = slot.parent
++        }
++        ownerSlot = slot
++        slotRow = slot ? slot.parent : null
++        return !!(ownerSlot && slotRow)
+       }
+       node = node.parent
+     }
+@@ -131,15 +137,32 @@ BarWidget {
+     }
+   }
+ 
++  function slotMetadata(slot) {
++    if (!slot) return null
++    // qmllint disable missing-property
++    if (slot.registryMetadata) return slot.registryMetadata
++    if (slot.host && slot.host.registryMetadata) return slot.host.registryMetadata
++    // qmllint enable missing-property
++    return null
++  }
++
+   function restoreSlot(slot) {
+     if (!slot) return
+     stopAnimation(slot)
+-    if (root.vertical)
++    if (root.vertical) {
+       slot.height = Qt.binding(function() { return slot.implicitHeight })
+-    else
++      // qmllint disable missing-property
++      if (slot.Layout) slot.Layout.preferredHeight = Qt.binding(function() { return slot.implicitHeight })
++      // qmllint enable missing-property
++    } else {
+       slot.width = Qt.binding(function() { return slot.implicitWidth })
++      // qmllint disable missing-property
++      if (slot.Layout) slot.Layout.preferredWidth = Qt.binding(function() { return slot.implicitWidth })
++      // qmllint enable missing-property
++    }
+     slot.opacity = 1
+     slot.clip = false
++    slot.visible = true
+   }
+ 
+   function setSlotInstant(slot, open) {
+@@ -148,14 +171,27 @@ BarWidget {
+     if (root.vertical) {
+       if (open) slot.height = Qt.binding(function() { return slot.implicitHeight })
+       else slot.height = 0
++      // qmllint disable missing-property
++      if (slot.Layout) {
++        if (open) slot.Layout.preferredHeight = Qt.binding(function() { return slot.implicitHeight })
++        else slot.Layout.preferredHeight = 0
++      }
++      // qmllint enable missing-property
+     } else {
+       if (open) slot.width = Qt.binding(function() { return slot.implicitWidth })
+       else slot.width = 0
++      // qmllint disable missing-property
++      if (slot.Layout) {
++        if (open) slot.Layout.preferredWidth = Qt.binding(function() { return slot.implicitWidth })
++        else slot.Layout.preferredWidth = 0
++      }
++      // qmllint enable missing-property
+     }
+     slot.opacity = open ? 1 : 0
+     // Clipping a collapsed slot also stops pointer delivery to any child that
+     // does not follow the slot's size, so hidden widgets cannot catch clicks.
+     slot.clip = !open
++    slot.visible = open
+   }
+ 
+   function slotExtent(slot) {
+@@ -229,10 +265,17 @@ BarWidget {
+     hiddenSlots = groups.hidden
+     alwaysHiddenSlots = groups.alwaysHidden
+ 
+-    for (var i = 0; i < hiddenSlots.length; i++)
+-      setSlotInstant(hiddenSlots[i], expanded)
+-    for (var j = 0; j < alwaysHiddenSlots.length; j++)
+-      setSlotInstant(alwaysHiddenSlots[j], expanded && revealAlwaysHidden)
++    if (dropdownMode) {
++      for (var i = 0; i < hiddenSlots.length; i++)
++        setSlotInstant(hiddenSlots[i], false)
++      for (var j = 0; j < alwaysHiddenSlots.length; j++)
++        setSlotInstant(alwaysHiddenSlots[j], false)
++    } else {
++      for (var i = 0; i < hiddenSlots.length; i++)
++        setSlotInstant(hiddenSlots[i], expanded)
++      for (var j = 0; j < alwaysHiddenSlots.length; j++)
++        setSlotInstant(alwaysHiddenSlots[j], expanded && revealAlwaysHidden)
++    }
+   }
+ 
+   function slotKeepsDrawerOpen(slot) {
+@@ -268,7 +311,7 @@ BarWidget {
+       var child = slotRow.children[i]
+       var id = child ? String(child.moduleName || "") : ""
+       if (!id || !DrawerModel.onCollapsibleSide(i, ownerIndex, collapseSide)) continue
+-      var meta = child.registryMetadata
++      var meta = slotMetadata(child)
+       rows.push({
+         id: id,
+         name: meta && meta.displayName ? String(meta.displayName) : id,
+@@ -282,6 +325,8 @@ BarWidget {
+   // change shows up in the bar while the menu is still on screen.
+   function interactionActive() {
+     if (menuOpen || opener.tooltipHovered) return true
++    if (dropdownMode && trayDropdown && trayDropdown.containsMouse) return true
++    if (dropdownMode) return false
+     var slots = combinedSlots(hiddenSlots, alwaysHiddenSlots)
+     for (var i = 0; i < slots.length; i++)
+       if (slotKeepsDrawerOpen(slots[i])) return true
+@@ -290,6 +335,15 @@ BarWidget {
+ 
+   function wantsExpansion() {
+     if (pinnedOpen || menuOpen) return true
++    if (dropdownMode) {
++      if (trayDropdown && trayDropdown.containsMouse) return true
++      if (suppressHoverUntilExit) {
++        if (!opener.tooltipHovered) suppressHoverUntilExit = false
++        else return false
++      }
++      return revealOnHover && opener.tooltipHovered
++    }
++
+     var slots = combinedSlots(hiddenSlots, alwaysHiddenSlots)
+     for (var i = 0; i < slots.length; i++)
+       if (slotKeepsDrawerOpen(slots[i])) return true
+@@ -306,16 +360,181 @@ BarWidget {
+     expanded = open
+     if (!open) revealAlwaysHidden = false
+ 
+-    for (var i = 0; i < hiddenSlots.length; i++) animateSlot(hiddenSlots[i], open)
+-    for (var j = 0; j < alwaysHiddenSlots.length; j++)
+-      animateSlot(alwaysHiddenSlots[j], open && revealAlwaysHidden)
++    if (dropdownMode) {
++      if (dropdownOpen !== open) dropdownOpen = open
++      for (var i = 0; i < hiddenSlots.length; i++) setSlotInstant(hiddenSlots[i], false)
++      for (var j = 0; j < alwaysHiddenSlots.length; j++) setSlotInstant(alwaysHiddenSlots[j], false)
++    } else {
++      if (dropdownOpen) dropdownOpen = false
++      for (var k = 0; k < hiddenSlots.length; k++) animateSlot(hiddenSlots[k], open)
++      for (var l = 0; l < alwaysHiddenSlots.length; l++)
++        animateSlot(alwaysHiddenSlots[l], open && revealAlwaysHidden)
++    }
+   }
+ 
+   function setAlwaysHiddenRevealed(open) {
+     if (revealAlwaysHidden === open) return
+     revealAlwaysHidden = open
+-    for (var i = 0; i < alwaysHiddenSlots.length; i++)
+-      animateSlot(alwaysHiddenSlots[i], expanded && open)
++    if (dropdownMode) {
++      for (var i = 0; i < alwaysHiddenSlots.length; i++)
++        setSlotInstant(alwaysHiddenSlots[i], false)
++    } else {
++      for (var j = 0; j < alwaysHiddenSlots.length; j++)
++        animateSlot(alwaysHiddenSlots[j], expanded && open)
++    }
++  }
++
++  function toggleAlwaysHidden() {
++    setAlwaysHiddenRevealed(!revealAlwaysHidden)
++  }
++
++  onDropdownModeChanged: {
++    dropdownOpen = false
++    refreshSlots()
++  }
++
++  readonly property var iconMap: ({
++    "robi.youtube-downloader": { icon: "", font: "Font Awesome 6 Brands" },
++    "io.github.mattwolfgang.plugin-guard": { icon: "󰒙", font: "Material Design Icons" },
++    "io.github.twiking.omacontrol": { icon: "", font: "Font Awesome 6 Free" },
++    "zakarch.borders": { icon: "", font: "Font Awesome 6 Free" },
++    "io.github.rubenmeza.ports": { icon: "󱘖", font: "Material Design Icons" },
++    "co.klair.wallarchy": { icon: "", font: "Font Awesome 6 Free" },
++    "com.robi.window-style": { icon: "", font: "Font Awesome 6 Free" },
++    "robi.monitor": { icon: "", font: "Font Awesome 6 Free" },
++    "omarchy.agents": { icon: "󰚩", font: "Material Design Icons" },
++    "robi.agents": { icon: "󰚩", font: "Material Design Icons" },
++    "io.github.gabrielforster.big-cursor": { icon: "󰆿", font: "Material Design Icons" },
++    "io.github.baranskyi.omafold": { icon: "", font: "Font Awesome 6 Free" },
++    "com.robi.calendar": { icon: "", font: "Font Awesome 6 Free" },
++    "omarchy.clipboard": { icon: "", font: "Font Awesome 6 Free" },
++    "robi.clipboard": { icon: "", font: "Font Awesome 6 Free" },
++    "omarchy.tray": { icon: "󰇄", font: "Material Design Icons" },
++    "robi.tray": { icon: "󰇄", font: "Material Design Icons" },
++    "io.zet.todo-list": { icon: "", font: "Font Awesome 6 Free" },
++    "edbron.cloud-drives": { icon: "", font: "Font Awesome 6 Free" },
++    "io.github.metachow.local-drop": { icon: "", font: "Font Awesome 6 Free" },
++    "io.github.ayan-de.android-mirror": { icon: "", font: "Font Awesome 6 Brands" },
++    "io.github.ahmadrun.temp-mail": { icon: "", font: "Font Awesome 6 Free" }
++  })
++
++  function findOpener(item, depth) {
++    if (!item || depth > 8) return null
++    if (typeof item.triggerPress === "function") return item
++    if (item.tooltipText !== undefined && String(item.tooltipText).trim().length > 0) return item
++    if (typeof item.onPressed === "function") return item
++    var kids = item.children
++    if (!kids) return null
++    for (var i = 0; i < kids.length; i++) {
++      var found = findOpener(kids[i], (depth || 0) + 1)
++      if (found) return found
++    }
++    return null
++  }
++
++  function slotIcon(slot) {
++    if (!slot) return "󰇄"
++    var id = String(slot.moduleName || "")
++    var known = iconMap[id]
++
++    var openerItem = findOpener(slot.activeItem, 0)
++    if (openerItem) {
++      if (openerItem.text && typeof openerItem.text === "string" && openerItem.text.trim().length > 0) {
++        return openerItem.text
++      }
++      if (openerItem.iconText && typeof openerItem.iconText === "string" && openerItem.iconText.trim().length > 0) {
++        return openerItem.iconText
++      }
++    }
++
++    if (known && known.icon) return known.icon
++    var meta = slotMetadata(slot)
++    if (meta && meta.icon) return meta.icon
++
++    if (id.indexOf("download") !== -1) return ""
++    if (id.indexOf("guard") !== -1) return "󰒙"
++    if (id.indexOf("control") !== -1) return ""
++    if (id.indexOf("border") !== -1) return ""
++    if (id.indexOf("port") !== -1) return "󱘖"
++    if (id.indexOf("wall") !== -1) return ""
++    if (id.indexOf("style") !== -1) return ""
++    if (id.indexOf("monitor") !== -1) return ""
++    if (id.indexOf("agent") !== -1) return "󰚩"
++    if (id.indexOf("cursor") !== -1) return "󰆿"
++    if (id.indexOf("calendar") !== -1) return ""
++    if (id.indexOf("clip") !== -1) return ""
++    if (id.indexOf("cloud") !== -1) return ""
++    if (id.indexOf("mail") !== -1) return ""
++    return "󰇄"
++  }
++
++  function slotFontFamily(slot) {
++    if (!slot) return "Phosphor, Font Awesome 6 Free, Material Design Icons"
++    var id = String(slot.moduleName || "")
++    var openerItem = findOpener(slot.activeItem, 0)
++    if (openerItem && openerItem.font && openerItem.font.family) return openerItem.font.family
++    if (openerItem && openerItem.fontFamily) return openerItem.fontFamily
++    var known = iconMap[id]
++    if (known && known.font) return known.font
++    return "Phosphor, Font Awesome 6 Free, Font Awesome 6 Brands, Material Design Icons"
++  }
++
++  function slotTitle(slot) {
++    if (!slot) return ""
++    var openerItem = findOpener(slot.activeItem, 0)
++    if (openerItem && openerItem.tooltipText && String(openerItem.tooltipText).trim().length > 0) {
++      return String(openerItem.tooltipText)
++    }
++    var meta = slotMetadata(slot)
++    if (meta && meta.displayName) {
++      return String(meta.displayName)
++    }
++    var id = String(slot.moduleName || "")
++    var parts = id.split(".")
++    var name = parts[parts.length - 1]
++    return name.charAt(0).toUpperCase() + name.slice(1).replace(/-/g, " ")
++  }
++
++  function triggerSlot(slot, buttonCode) {
++    var b = buttonCode || Qt.LeftButton
++    if (!slot) return
++    var item = slot.activeItem
++    if (!item) return
++
++    if (b === Qt.LeftButton) {
++      if (typeof item.toggle === "function") {
++        item.toggle()
++        return
++      }
++      if (typeof item.open === "function") {
++        item.open()
++        return
++      }
++      if (typeof item.show === "function") {
++        item.show()
++        return
++      }
++    }
++
++    var openerItem = findOpener(item, 0)
++    if (openerItem) {
++      if (typeof openerItem.triggerPress === "function") {
++        openerItem.triggerPress(b)
++        return
++      }
++      if (typeof openerItem.onPressed === "function") {
++        openerItem.onPressed(b)
++        return
++      }
++      if (typeof openerItem.clicked === "function") {
++        openerItem.clicked(null)
++        return
++      }
++    }
++
++    if (root.bar && typeof root.bar.pressModuleClickTarget === "function") {
++      root.bar.pressModuleClickTarget(slot, b, 10, 10)
++    }
+   }
+ 
+   function togglePinned() {
+@@ -446,7 +665,10 @@ BarWidget {
+       return
+     }
+ 
+-    if (expanded && Date.now() - lastWantedAt >= collapseDelay) setExpanded(false)
++    if (expanded && Date.now() - lastWantedAt >= collapseDelay) {
++      if (dropdownMode && trayDropdown && trayDropdown.containsMouse) return
++      setExpanded(false)
++    }
+   }
+ 
+   Component.onCompleted: Qt.callLater(poll)
+@@ -472,7 +694,10 @@ BarWidget {
+   Connections {
+     target: root.bar
+     ignoreUnknownSignals: true
+-    function onActivePopoutChanged() { root.poll() }
++    function onActivePopoutChanged() {
++      if (root.bar && (root.bar.activePopout === root || (root.dropdownMode && root.dropdownOpen))) return
++      root.poll()
++    }
+   }
+ 
+   IpcHandler {
+@@ -491,10 +716,11 @@ BarWidget {
+     id: opener
+     anchors.fill: parent
+     bar: root.bar
+-    text: root.arrow.text
+-    active: root.pinnedOpen || root.revealAlwaysHidden
++    text: root.dropdownMode ? "\uf077" : root.arrow.text
++    active: root.pinnedOpen || root.revealAlwaysHidden || (root.dropdownMode && root.dropdownOpen)
+     tooltipText: root.tooltipText()
+     textRotation: !root.arrow.rotates ? 0
++      : root.dropdownMode ? (root.dropdownOpen ? 180 : 0)
+       : root.expanded ? (root.collapsedRotation + 180) % 360
+       : root.collapsedRotation
+ 
+@@ -515,6 +741,8 @@ BarWidget {
+     }
+   }
+ 
++  TrayDropdown { id: trayDropdown; drawer: root }
++
+   OptionsMenu { drawer: root }
+ 
+   Component {
+diff --git a/OptionsMenu.qml b/OptionsMenu.qml
+index 5e6994c..d2bc760 100644
+--- a/OptionsMenu.qml
++++ b/OptionsMenu.qml
+@@ -223,6 +223,16 @@ PopupCard {
+         onClicked: menu.drawer.saveSettings({ scrollReveal: !menu.drawer.scrollReveal })
+       }
+ 
++      ChoiceRow {
++        label: "Unfold style"
++        value: menu.drawer.dropdownMode ? "dropdown" : "bar"
++        options: [
++          { value: "dropdown", label: "Dropdown", icon: "\uf077", tooltip: "Floating Windows-style tray dropdown" },
++          { value: "bar", label: "Inline", icon: "\uf07e", tooltip: "Expand horizontally inside the top bar" }
++        ]
++        onPicked: function(value) { menu.drawer.saveSettings({ dropdownMode: value === "dropdown" }) }
++      }
++
+       ChoiceRow {
+         label: "Side"
+         value: String(menu.drawer.setting("collapseSide", "auto")).toLowerCase().trim()
+diff --git a/TrayDropdown.qml b/TrayDropdown.qml
+new file mode 100644
+index 0000000..a636e18
+--- /dev/null
++++ b/TrayDropdown.qml
+@@ -0,0 +1,293 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import qs.Commons
++import qs.Commons as Commons
++import qs.Ui
++
++PopupCard {
++  id: trayPopup
++
++  required property var drawer
++
++  readonly property color foreground: drawer.bar ? drawer.bar.foreground : Commons.Color.foreground
++  readonly property color dimmed: Qt.darker(foreground, 1.45)
++  readonly property color accentColor: Commons.Color.accent
++  readonly property string fontFamily: drawer.bar ? drawer.bar.fontFamily : Style.font.family
++  readonly property var hiddenSlots: drawer.hiddenSlots || []
++  readonly property var alwaysHiddenSlots: drawer.alwaysHiddenSlots || []
++  readonly property bool showingAll: drawer.revealAlwaysHidden
++  readonly property var displaySlots: showingAll ? drawer.combinedSlots(hiddenSlots, alwaysHiddenSlots) : hiddenSlots
++  readonly property int slotCount: displaySlots.length
++
++  anchorItem: drawer
++  owner: trayPopup
++  bar: drawer.bar
++  open: drawer.dropdownOpen && !drawer.menuOpen
++  triggerMode: drawer.pinnedOpen ? "click" : "hover"
++
++  readonly property int gridColumns: Math.min(4, Math.max(1, slotCount))
++  readonly property int tileExtent: Style.bar.iconSlot
++  readonly property int tileSpacing: Style.space(6)
++  readonly property int gridWidth: gridColumns * tileExtent + Math.max(0, gridColumns - 1) * tileSpacing
++  readonly property int minCardWidth: Math.max(Style.space(160), gridWidth + Style.space(16))
++
++  contentWidth: fittedContentWidth(minCardWidth)
++  contentHeight: fittedContentHeight(dropdownColumn.implicitHeight)
++
++  function close() {
++    drawer.hideDrawer()
++  }
++
++  Column {
++    id: dropdownColumn
++    width: parent.width
++    spacing: Style.space(8)
++
++    // Compact Header with item count pill and action buttons
++    RowLayout {
++      width: parent.width
++      height: Style.space(22)
++
++      Rectangle {
++        Layout.alignment: Qt.AlignVCenter
++        height: Style.space(16)
++        width: countText.implicitWidth + Style.space(10)
++        radius: Style.space(8)
++        color: Util.alpha(trayPopup.foreground, 0.10)
++
++        Text {
++          id: countText
++          anchors.centerIn: parent
++          text: String(trayPopup.slotCount)
++          color: trayPopup.dimmed
++          font.family: trayPopup.fontFamily
++          font.pixelSize: Style.font.caption
++          font.bold: true
++        }
++      }
++
++      Item { Layout.fillWidth: true }
++
++      Row {
++        Layout.alignment: Qt.AlignVCenter
++        spacing: Style.space(4)
++
++        // Pin open button
++        Rectangle {
++          width: Style.space(22)
++          height: Style.space(22)
++          radius: Style.space(4)
++          color: drawer.pinnedOpen ? Util.alpha(trayPopup.accentColor, 0.25) : (pinHover.hovered ? Util.alpha(trayPopup.foreground, 0.12) : "transparent")
++          border.color: drawer.pinnedOpen ? trayPopup.accentColor : "transparent"
++          border.width: 1
++
++          Text {
++            anchors.centerIn: parent
++            text: "\uf08d"
++            color: drawer.pinnedOpen ? trayPopup.accentColor : trayPopup.foreground
++            font.family: "Font Awesome 6 Free"
++            font.pixelSize: Style.font.caption
++          }
++
++          HoverHandler { id: pinHover }
++          TapHandler {
++            onTapped: drawer.togglePinned()
++          }
++
++          PanelToolTip {
++            visible: pinHover.hovered
++            text: drawer.pinnedOpen ? "Pinned open (click to unpin)" : "Pin open"
++          }
++        }
++
++        // Settings gear button
++        Rectangle {
++          width: Style.space(22)
++          height: Style.space(22)
++          radius: Style.space(4)
++          color: gearHover.hovered ? Util.alpha(trayPopup.foreground, 0.12) : "transparent"
++
++          Text {
++            anchors.centerIn: parent
++            text: "\uf013"
++            color: trayPopup.foreground
++            font.family: "Font Awesome 6 Free"
++            font.pixelSize: Style.font.caption
++          }
++
++          HoverHandler { id: gearHover }
++          TapHandler {
++            onTapped: {
++              drawer.toggleMenu()
++            }
++          }
++
++          PanelToolTip {
++            visible: gearHover.hovered
++            text: "Omafold settings"
++          }
++        }
++      }
++    }
++
++    PanelSeparator {
++      width: parent.width
++      foreground: trayPopup.foreground
++    }
++
++    // Grid of tiles
++    Grid {
++      id: iconGrid
++      columns: trayPopup.gridColumns
++      spacing: trayPopup.tileSpacing
++      anchors.horizontalCenter: parent.horizontalCenter
++      visible: trayPopup.slotCount > 0
++
++      Repeater {
++        model: trayPopup.displaySlots
++
++        delegate: Item {
++          id: tileRoot
++          required property var modelData
++          required property int index
++
++          readonly property var slot: modelData
++          readonly property bool hasOpenPanel: slot && (slot.panelOpen === true || (slot.activeItem && slot.activeItem.opened === true))
++          readonly property string itemIcon: drawer.slotIcon(slot)
++          readonly property string itemFont: drawer.slotFontFamily(slot)
++          readonly property string itemTitle: drawer.slotTitle(slot)
++
++          width: trayPopup.tileExtent
++          height: trayPopup.tileExtent
++
++          Rectangle {
++            id: tileBox
++            anchors.fill: parent
++            radius: Style.space(6)
++            color: tileMouse.pressed
++              ? Util.alpha(trayPopup.foreground, 0.18)
++              : (tileMouse.containsMouse ? Util.alpha(trayPopup.foreground, 0.10) : "transparent")
++            border.color: tileMouse.containsMouse ? Util.alpha(trayPopup.foreground, 0.22) : (tileRoot.hasOpenPanel ? Util.alpha(trayPopup.accentColor, 0.5) : "transparent")
++            border.width: 1
++            scale: tileMouse.pressed ? 0.92 : (tileMouse.containsMouse ? 1.04 : 1.0)
++
++            Behavior on scale {
++              NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
++            }
++            Behavior on color {
++              ColorAnimation { duration: Style.duration(120) }
++            }
++
++            Text {
++              id: iconGlyph
++              anchors.centerIn: parent
++              text: tileRoot.itemIcon
++              font.family: tileRoot.itemFont
++              font.pixelSize: Style.bar.iconFont
++              color: trayPopup.foreground
++              horizontalAlignment: Text.AlignHCenter
++              verticalAlignment: Text.AlignVCenter
++            }
++
++            // Indicator dot when widget has an open panel or active state
++            Rectangle {
++              visible: tileRoot.hasOpenPanel
++              width: Style.space(4)
++              height: Style.space(4)
++              radius: Style.space(2)
++              color: trayPopup.accentColor
++              anchors.bottom: parent.bottom
++              anchors.bottomMargin: Style.space(2)
++              anchors.horizontalCenter: parent.horizontalCenter
++            }
++
++            PanelToolTip {
++              visible: tileMouse.containsMouse
++              text: tileRoot.itemTitle
++            }
++
++            MouseArea {
++              id: tileMouse
++              anchors.fill: parent
++              hoverEnabled: true
++              acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
++              cursorShape: Qt.PointingHandCursor
++
++              onClicked: function(mouse) {
++                drawer.triggerSlot(tileRoot.slot, mouse.button)
++                if (mouse.button === Qt.LeftButton && !drawer.pinnedOpen) {
++                  drawer.hideDrawer()
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++
++    // Empty state
++    Item {
++      width: parent.width
++      height: Style.space(50)
++      visible: trayPopup.slotCount === 0
++
++      Column {
++        anchors.centerIn: parent
++        spacing: Style.space(4)
++        Text {
++          anchors.horizontalCenter: parent.horizontalCenter
++          text: "\uf070"
++          font.family: "Font Awesome 6 Free"
++          font.pixelSize: Style.bar.iconFont
++          color: trayPopup.dimmed
++        }
++        Text {
++          anchors.horizontalCenter: parent.horizontalCenter
++          text: "No folded apps"
++          font.family: trayPopup.fontFamily
++          font.pixelSize: Style.font.caption
++          color: trayPopup.dimmed
++        }
++      }
++    }
++
++    // Always-hidden reveal button (if alwaysHiddenSlots exist)
++    Rectangle {
++      visible: trayPopup.alwaysHiddenSlots.length > 0
++      width: parent.width
++      height: Style.space(24)
++      radius: Style.space(4)
++      color: alwaysHiddenHover.hovered ? Util.alpha(trayPopup.foreground, 0.08) : "transparent"
++
++      Row {
++        anchors.centerIn: parent
++        spacing: Style.space(6)
++
++        Text {
++          text: trayPopup.showingAll ? "\uf070" : "\uf06e"
++          font.family: "Font Awesome 6 Free"
++          font.pixelSize: Style.font.caption
++          color: trayPopup.dimmed
++          anchors.verticalCenter: parent.verticalCenter
++        }
++
++        Text {
++          text: trayPopup.showingAll
++            ? "Hide locked items"
++            : ("Show " + trayPopup.alwaysHiddenSlots.length + " always-hidden")
++          font.family: trayPopup.fontFamily
++          font.pixelSize: Style.font.caption
++          color: trayPopup.dimmed
++          anchors.verticalCenter: parent.verticalCenter
++        }
++      }
++
++      HoverHandler { id: alwaysHiddenHover }
++      TapHandler {
++        onTapped: drawer.toggleAlwaysHidden()
++      }
++    }
++  }
++}

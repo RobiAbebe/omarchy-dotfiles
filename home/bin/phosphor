@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Toggle the Phosphor icon layer of the Omarchy menu on/off.
+#
+#   phosphor on       enable Phosphor menu icons (default)
+#   phosphor off      restore the stock Nerd-font menu icons
+#   phosphor status   report the current state
+#
+# This only flips the MENU / launcher icons. Bar-widget icons live in the
+# robi.* plugin clones (robi.power, robi.clock, ...) and are managed per
+# widget with `omarchy plugin` / `omarchy bar` -- see
+# ~/Omarchy-Phosphor-Icons.md for the full picture.
+set -u
+
+DIR="$HOME/.config/omarchy/extensions"
+FILE="$DIR/omarchy-menu.jsonc"
+BACKUP="$DIR/omarchy-menu.jsonc.off"
+
+case "${1:-status}" in
+  on)
+    if [ -f "$FILE" ]; then
+      echo "Phosphor menu icons: already ON"
+      exit 0
+    fi
+    if [ ! -f "$BACKUP" ]; then
+      echo "error: $BACKUP not found (nothing to restore)" >&2
+      exit 1
+    fi
+    mv "$BACKUP" "$FILE"
+    # The menu watches this file; nudge the plugin so it re-reads it.
+    omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+    echo "Phosphor menu icons: ON"
+    ;;
+  off)
+    if [ ! -f "$FILE" ]; then
+      echo "Phosphor menu icons: already OFF"
+      exit 0
+    fi
+    mv "$FILE" "$BACKUP"
+    # File gone => the menu's onLoadFailed clears user items right away.
+    echo "Phosphor menu icons: OFF (stock Nerd icons restored)"
+    ;;
+  status)
+    if [ -f "$FILE" ]; then
+      echo "Phosphor menu icons: ON"
+    else
+      echo "Phosphor menu icons: OFF"
+    fi
+    ;;
+  *)
+    echo "usage: phosphor {on|off|status}" >&2
+    exit 1
+    ;;
+esac

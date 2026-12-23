@@ -1,0 +1,12 @@
+ai.storyteller.craft-anything
+ai.storyteller.deckcraft
+ai.storyteller.pdfcraft
+ai.storyteller.photocraft
+ai.storyteller.wordcraft
+ardia-nightly-bin
+fetch-git
+hfsprogs
+miraclecast-git
+ttf-apple-emoji
+ventoy-bin
+vicinae-bin

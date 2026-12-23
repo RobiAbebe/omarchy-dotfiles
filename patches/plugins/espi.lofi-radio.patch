@@ -1,0 +1,28 @@
+diff --git a/BarWidget.qml b/BarWidget.qml
+index 8251941..ade2ef5 100644
+--- a/BarWidget.qml
++++ b/BarWidget.qml
+@@ -19,10 +19,10 @@ BarWidget {
+     return Math.max(15, Math.min(120, Math.round(configured)))
+   }
+   readonly property bool visualizerOpen: button.tooltipHovered
+-  readonly property string stateIcon: playbackState === "playing" ? "󰝚"
+-    : playbackState === "paused" ? "󰐊"
+-    : playbackState === "error" ? "󰀪"
+-    : "󰝚"
++  readonly property string stateIcon: playbackState === "playing" ? ""
++    : playbackState === "paused" ? ""
++    : playbackState === "error" ? ""
++    : ""
+ 
+   function refresh() {
+     if (!statusProcess.running) statusProcess.running = true
+@@ -116,7 +116,7 @@ BarWidget {
+       visible: root.playbackState !== "playing"
+       text: root.stateIcon
+       color: button.foreground
+-      font.family: button.fontFamily
++      font.family: "Phosphor"
+       font.pixelSize: Style.bar.iconFont
+     }
+ 

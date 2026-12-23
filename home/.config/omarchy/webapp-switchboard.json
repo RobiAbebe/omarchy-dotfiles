@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "apps": {
+    "Bybit": {
+      "profile": "Default"
+    },
+    "Calander": {
+      "profile": "Default"
+    },
+    "DM": {
+      "profile": "Default"
+    },
+    "DM-admin": {
+      "profile": "Default"
+    },
+    "Dm-app admin": {
+      "profile": "Default"
+    },
+    "github": {
+      "profile": "Default"
+    },
+    "Gmail": {
+      "profile": "Default"
+    },
+    "Keybr": {
+      "profile": "Default"
+    },
+    "letterboxed": {
+      "profile": "Default"
+    },
+    "Linkedin": {
+      "profile": "Profile 1"
+    },
+    "Odit": {
+      "profile": "Profile 2"
+    },
+    "WhatsApp": {
+      "browser": "chromium.desktop",
+      "profile": "Default"
+    },
+    "X": {
+      "profile": "Profile 1"
+    },
+    "YouTube": {
+      "profile": "Default"
+    }
+  }
+}

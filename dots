@@ -1,0 +1,270 @@
+#!/usr/bin/env bash
+# dots - manage this Omarchy dotfiles repo
+set -euo pipefail
+DOTS="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export DOTS
+# shellcheck source=lib/common.sh
+source "$DOTS/lib/common.sh"
+
+usage() {
+  cat <<EOF
+${c_b}dots${c_0} - Omarchy dotfiles
+
+  dots sync [message]   capture changes, scan for secrets, commit and push
+  dots status           show what changed since the last sync
+  dots add <path>...    start tracking a file/dir (moves it into the repo, symlinks it back)
+  dots forget <path>... stop tracking (puts a real copy back, removes it from the repo)
+  dots capture          refresh manifests only (packages, plugins, themes) - no commit
+  dots link             (re)create all symlinks from links.txt
+  dots restore          clone themes + plugins from manifests and apply patches
+  dots packages         install packages from manifests
+  dots scan             run the secret scan on everything that would be committed
+  dots cd               print the repo path  (use: cd \$(dots cd))
+EOF
+}
+
+# ---------------------------------------------------------------- add / forget
+cmd_add() {
+  [[ $# -gt 0 ]] || die "usage: dots add <path>..."
+  local p abs rel
+  for p in "$@"; do
+    abs="$(realpath -s "$p")"
+    [[ "$abs" == "$HOME/"* ]] || die "$p is not inside \$HOME"
+    rel="${abs#"$HOME"/}"
+    [[ -L "$abs" && "$(readlink "$abs")" == "$HOME_DIR/$rel" ]] && { info "already tracked: ~/$rel"; continue; }
+    [[ -e "$abs" ]] || die "$p does not exist"
+    mkdir -p "$(dirname "$HOME_DIR/$rel")"
+    rm -rf "${HOME_DIR:?}/$rel"
+    cp -a "$abs" "$HOME_DIR/$rel" || { warn "could not copy everything in $abs - not tracking it"; continue; }
+    rm -rf "$abs" 2>/dev/null || { warn "could not fully remove $abs (permissions?) - left as is"; continue; }
+    ln -s "$HOME_DIR/$rel" "$abs"
+    mark_linked "$rel"
+    grep -qxF "$rel" "$LINKS" 2>/dev/null || echo "$rel" >>"$LINKS"
+    info "tracking ~/$rel"
+  done
+}
+
+cmd_forget() {
+  [[ $# -gt 0 ]] || die "usage: dots forget <path>..."
+  local p abs rel
+  for p in "$@"; do
+    abs="$(realpath -s "$p")"; rel="${abs#"$HOME"/}"
+    grep -qxF "$rel" "$LINKS" || die "not tracked: ~/$rel"
+    if [[ -L "$abs" ]]; then rm "$abs"; cp -a "$HOME_DIR/$rel" "$abs"; fi
+    sed -i "\\#^${rel}\$#d" "$STATE" 2>/dev/null || true
+    git -C "$DOTS" rm -rq --cached "home/$rel" 2>/dev/null || true
+    rm -rf "${HOME_DIR:?}/$rel"
+    grep -vxF "$rel" "$LINKS" >"$LINKS.tmp" && mv "$LINKS.tmp" "$LINKS"
+    info "forgot ~/$rel (a real copy is back in place)"
+  done
+}
+
+# ---------------------------------------------------------------- link / repair
+cmd_link() {
+  step "Linking configs"
+  local rel; while read -r rel; do link_one "$rel"; done < <(link_entries)
+}
+
+# Some apps save by writing a temp file and renaming it over the original,
+# which replaces our symlink with a regular file. Pull those back in.
+repair_links() {
+  local rel dst src
+  while read -r rel; do
+    is_linked_here "$rel" || continue   # never linked on this machine: leave it alone
+    dst="$HOME/$rel"; src="$HOME_DIR/$rel"
+    if [[ -e "$dst" && ! -L "$dst" ]]; then
+      if ! cp -a "$dst" "$src.new"; then rm -rf "$src.new"; warn "could not read ~/$rel - skipped"; continue; fi
+      rm -rf "$src"; mv "$src.new" "$src"; rm -rf "$dst"; ln -s "$src" "$dst"
+      info "re-absorbed ~/$rel (an app had replaced the symlink)"
+    fi
+  done < <(link_entries)
+}
+
+# ---------------------------------------------------------------- capture
+# Record a git checkout as "name url base-commit" and save local edits as a patch
+capture_git() {
+  local dir="$1" name="$2" kind="$3" out="$4"
+  local url base tmpidx patch="$PATCHES/$kind/$name.patch"
+  url="$(https_url "$(git -C "$dir" remote get-url origin)")"
+  base="$(git -C "$dir" merge-base HEAD '@{u}' 2>/dev/null \
+       || git -C "$dir" merge-base HEAD origin/HEAD 2>/dev/null \
+       || git -C "$dir" rev-parse HEAD)"
+  if [[ -z "$(git -C "$dir" branch -r --contains "$base" 2>/dev/null)" ]]; then
+    warn "$name: commit ${base:0:8} is not on its remote; restore may fall back to latest"
+  fi
+  # diff working tree (incl. untracked, minus backups) against the upstream base
+  tmpidx="$(mktemp)"
+  GIT_INDEX_FILE="$tmpidx" git -C "$dir" read-tree HEAD
+  GIT_INDEX_FILE="$tmpidx" git -C "$dir" add -A -- . ':!*.bak' ':!*.bak.*' ':!*.orig'
+  GIT_INDEX_FILE="$tmpidx" git -C "$dir" -c diff.mnemonicPrefix=false -c diff.noprefix=false diff --cached --binary --src-prefix=a/ --dst-prefix=b/ "$base" >"$patch.new"
+  rm -f "$tmpidx"
+  if [[ -s "$patch.new" ]]; then mv "$patch.new" "$patch"; else rm -f "$patch.new" "$patch"; fi
+  printf '%s\t%s\t%s\n' "$name" "$url" "$base" >>"$out"
+}
+
+capture_dir() {  # $1=plugins|themes
+  local kind="$1" root="$OMA/$1" out="$MANIFESTS/$1.tsv" ext="$MANIFESTS/external-links.tsv"
+  local d name target
+  : >"$out.new"; mkdir -p "$PATCHES/$kind"
+  for d in "$root"/*/; do
+    d="${d%/}"; name="$(basename "$d")"
+    if [[ -L "$d" ]]; then
+      target="$(readlink "$d")"
+      [[ "$target" == "$HOME_DIR/"* ]] && continue                 # ours, tracked
+      printf '%s\t%s\n' "${d#"$HOME"/}" "$target" >>"$ext.new"      # provided by a package
+    elif [[ -d "$d/.git" ]] && git -C "$d" remote get-url origin &>/dev/null; then
+      capture_git "$d" "$name" "$kind" "$out.new"
+    elif [[ -n "$(ls -A "$d")" ]]; then
+      info "new local $kind entry: $name -> tracking it"
+      cmd_add "$d"
+    fi
+  done
+  sort -o "$out" "$out.new"; rm -f "$out.new"
+  # drop patches for things no longer installed
+  local p; for p in "$PATCHES/$kind"/*.patch; do
+    [[ -e "$p" ]] || continue
+    cut -f1 "$out" | grep -qxF "$(basename "$p" .patch)" || rm -f "$p"
+  done
+}
+
+cmd_capture() {
+  step "Capturing state"
+  repair_links
+  pacman -Qqen >"$MANIFESTS/pacman.txt"
+  pacman -Qqem >"$MANIFESTS/aur.txt"
+  info "packages: $(wc -l <"$MANIFESTS/pacman.txt") repo, $(wc -l <"$MANIFESTS/aur.txt") AUR/foreign"
+  : >"$MANIFESTS/external-links.tsv.new"
+  capture_dir themes
+  capture_dir plugins
+  sort -o "$MANIFESTS/external-links.tsv" "$MANIFESTS/external-links.tsv.new"
+  rm -f "$MANIFESTS/external-links.tsv.new"
+  info "themes: $(wc -l <"$MANIFESTS/themes.tsv") from git; plugins: $(wc -l <"$MANIFESTS/plugins.tsv") from git, $(ls "$PATCHES"/plugins | wc -l) with local patches"
+  if command -v omarchy >/dev/null; then
+    omarchy theme current 2>/dev/null | head -1 >"$MANIFESTS/theme-current" || true
+  fi
+}
+
+# ---------------------------------------------------------------- secret scan
+cmd_scan() {
+  step "Scanning for secrets"
+  git -C "$DOTS" add -A
+  if command -v gitleaks >/dev/null; then
+    gitleaks protect --staged --source "$DOTS" --redact --no-banner || die "gitleaks found something - fix it, or 'dots forget' the file"
+    return
+  fi
+  local re='(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|gho_[A-Za-z0-9]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-(proj-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abpr]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{20}|sbp_[a-f0-9]{40}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|token|passw(or)?d)["'"'"']?\s*[:=]\s*["'"'"']?[A-Za-z0-9_/+.-]{20,})'
+  local hits
+  hits="$(git -C "$DOTS" diff --cached -U0 --no-color -- . ':!manifests' ':!patches/**/*.png' \
+          | grep -E '^\+' | grep -v '^+++' | grep -inE "$re" || true)"
+  if [[ -n "$hits" ]]; then
+    printf '%s\n' "$hits" | sed -E 's/([A-Za-z0-9_\/+.-]{6})[A-Za-z0-9_\/+.-]{10,}/\1…/g' | head -20 >&2
+    die "possible secrets above. Remove them (or 'dots forget <file>'), then re-run. DOTS_SKIP_SCAN=1 to override."
+  fi
+  info "clean"
+}
+
+# ---------------------------------------------------------------- sync / status
+cmd_sync() {
+  cmd_capture
+  [[ "${DOTS_SKIP_SCAN:-}" == 1 ]] || cmd_scan
+  git -C "$DOTS" add -A
+  if git -C "$DOTS" diff --cached --quiet; then step "Nothing changed"; return; fi
+  step "Committing"
+  git -C "$DOTS" diff --cached --stat | tail -15
+  git -C "$DOTS" commit -qm "${1:-sync: $(hostname) $(date '+%Y-%m-%d %H:%M')}"
+  if git -C "$DOTS" remote get-url origin &>/dev/null; then
+    step "Pushing"; git -C "$DOTS" push -q origin HEAD
+  else
+    warn "no 'origin' remote yet - committed locally only"
+  fi
+}
+
+cmd_status() {
+  cmd_capture >/dev/null
+  git -C "$DOTS" add -A
+  git -C "$DOTS" -c color.ui=always diff --cached --stat
+  git -C "$DOTS" reset -q
+}
+
+# ---------------------------------------------------------------- restore
+restore_git() {  # name url commit dest patchfile
+  local name="$1" url="$2" commit="$3" dest="$4" patch="$5"
+  if [[ -d "$dest/.git" ]]; then
+    info "${c_d}$name already present - leaving it${c_0}"; return
+  fi
+  [[ -e "$dest" || -L "$dest" ]] && backup_path "$dest"
+  if ! git clone -q "$url" "$dest" 2>/dev/null; then warn "$name: could not clone $url"; return; fi
+  if git -C "$dest" cat-file -e "$commit^{commit}" 2>/dev/null; then
+    git -C "$dest" reset -q --hard "$commit"
+  else
+    warn "$name: pinned commit ${commit:0:8} is gone upstream - using latest"
+  fi
+  if [[ -f "$patch" ]]; then
+    if git -C "$dest" apply --binary --whitespace=nowarn "$patch"; then
+      info "$name ${c_d}(+ your local edits)${c_0}"
+    else
+      warn "$name: your patch did not apply cleanly - see $patch"
+    fi
+  else
+    info "$name"
+  fi
+}
+
+cmd_restore() {
+  local name url commit kind rel target
+  for kind in themes plugins; do
+    step "Restoring $kind"
+    mkdir -p "$OMA/$kind"
+    while IFS=$'\t' read -r name url commit; do
+      [[ -n "$name" ]] || continue
+      restore_git "$name" "$url" "$commit" "$OMA/$kind/$name" "$PATCHES/$kind/$name.patch"
+    done <"$MANIFESTS/$kind.tsv"
+  done
+  step "Package-provided plugin links"
+  while IFS=$'\t' read -r rel target; do
+    [[ -n "$rel" ]] || continue
+    if [[ -e "$target" ]]; then
+      [[ -L "$HOME/$rel" ]] || { mkdir -p "$(dirname "$HOME/$rel")"; ln -sfn "$target" "$HOME/$rel"; info "linked ~/$rel"; }
+    else
+      warn "~/$rel: $target not found (install its package, then run 'dots restore')"
+    fi
+  done <"$MANIFESTS/external-links.tsv"
+}
+
+cmd_packages() {
+  step "Installing repo packages"
+  local avail want missing
+  avail="$(pacman -Slq | sort -u)"
+  want="$(sort -u "$MANIFESTS/pacman.txt")"
+  missing="$(comm -23 <(echo "$want") <(echo "$avail"))"
+  [[ -n "$missing" ]] && warn "not in any enabled repo, skipping: $(echo $missing)"
+  # shellcheck disable=SC2046
+  sudo pacman -S --needed --noconfirm $(comm -12 <(echo "$want") <(echo "$avail")) || warn "some repo packages failed"
+  step "Installing AUR packages"
+  command -v yay >/dev/null || { warn "yay not found - skipping AUR"; return; }
+  local p failed=()
+  while read -r p; do
+    [[ -n "$p" ]] || continue
+    pacman -Qq "$p" &>/dev/null && continue
+    yay -S --needed --noconfirm "$p" &>/dev/null && info "$p" || failed+=("$p")
+  done <"$MANIFESTS/aur.txt"
+  ((${#failed[@]})) && warn "AUR packages that failed (maybe locally built): ${failed[*]}"
+  return 0
+}
+
+# ---------------------------------------------------------------- main
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  sync)     cmd_sync "$@" ;;
+  status|st) cmd_status ;;
+  add)      cmd_add "$@" ;;
+  forget|rm) cmd_forget "$@" ;;
+  capture)  cmd_capture ;;
+  link)     cmd_link ;;
+  restore)  cmd_restore ;;
+  packages|pkgs) cmd_packages ;;
+  scan)     cmd_scan ;;
+  cd)       echo "$DOTS" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac

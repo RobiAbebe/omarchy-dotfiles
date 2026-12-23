@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# Keep the font chosen via `omarchy font set` as the system font across
+# reboots while pinning terminal configs to JetBrainsMono Nerd Font so the
+# font menu can never touch the terminal fonts.
+#
+# Font resolution is handled by /etc/fonts/conf.d/49-protect-jetbrainsmono.conf
+# which maps generic families with qual="first" + assign so JetBrainsMono
+# queries are never hijacked by the generic aliases:
+#   - sans-serif (UI apps, Qt)          -> Lexend
+#   - monospace (shell/UI font alias)   -> font chosen in the Font menu
+#   - JetBrainsMono Nerd Font           -> JetBrainsMono Nerd Font (pinned)
+#
+# The user fonts.conf must stay EMPTY: omarchy-font-set's whole-file prepend
+# rules and any prepend_first here would match the "monospace" that fontconfig
+# appends to JetBrainsMono patterns (48-guessfamily) and hijack the terminal
+# font. Everything generic is done in the 49 file instead.
+
+chosen="${1:-}"
+if [[ -z $chosen ]]; then
+  chosen="$(fc-match monospace -f '%{family}' 2>/dev/null | head -n1 | cut -d, -f1)"
+fi
+[[ -n $chosen ]] || chosen="Lexend"
+
+fontconfig_file="$HOME/.config/fontconfig/fonts.conf"
+mkdir -p "$(dirname "$fontconfig_file")"
+cat >"$fontconfig_file" <<XML
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig></fontconfig>
+XML
+fc-cache -f >/dev/null 2>&1
+
+if [[ -f ~/.config/alacritty/alacritty.toml ]]; then
+  sed -i 's/family = ".*"/family = "JetBrainsMono Nerd Font"/g' ~/.config/alacritty/alacritty.toml
+fi
+
+if [[ -f ~/.config/ghostty/config ]]; then
+  sed -i 's/font-family = ".*"/font-family = "JetBrainsMono Nerd Font"/g' ~/.config/ghostty/config
+  pkill -SIGUSR2 ghostty 2>/dev/null
+fi
+
+if [[ -f ~/.config/kitty/kitty.conf ]]; then
+  sed -i 's/^font_family .*/font_family JetBrainsMono Nerd Font/g' ~/.config/kitty/kitty.conf
+  pkill -USR1 kitty 2>/dev/null
+fi
+
+if [[ -f ~/.config/foot/foot.ini ]]; then
+  sed -i 's/^font=.*/font=JetBrainsMono Nerd Font:size=9/g' ~/.config/foot/foot.ini
+fi

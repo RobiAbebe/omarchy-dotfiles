@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "robi.m3expressive",
+  "name": "Material 3 Expressive",
+  "version": "1.0.0",
+  "author": "Omarchy & Material Design",
+  "license": "MIT",
+  "description": "Google Material 3 Expressive design kit: 35 shapes, shape morph loading animations, bouncy spring motion, and tonal colors.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "M3 Expressive",
+    "description": "Material 3 Expressive shapes, morphing loaders, bouncy spring motion, and tonal palette.",
+    "category": "Appearance",
+    "aliases": [
+      "m3",
+      "material",
+      "expressive"
+    ],
+    "allowMultiple": false
+  }
+}

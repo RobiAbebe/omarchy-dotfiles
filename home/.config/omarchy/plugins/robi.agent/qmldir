@@ -1,0 +1,5 @@
+# Every component in this plugin (a qmldir makes the folder a module, so
+# each type is listed); Motion is the singleton that drives the animation.
+singleton Motion 1.0 Motion.qml
+AgentMark 1.0 AgentMark.qml
+ClaudeLogo 1.0 ClaudeLogo.qml

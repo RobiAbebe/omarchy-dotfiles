@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "none",
+    "background": "glassy",
     "id": "robi.bar",
     "layout": {
       "center": [],
@@ -53,9 +53,6 @@
           "rows": 2
         },
         {
-          "id": "io.github.iammhador.claude-pulse"
-        },
-        {
           "id": "io.github.pch.omafeed"
         },
         {
@@ -63,6 +60,10 @@
         },
         {
           "id": "io.github.metachow.local-drop"
+        },
+        {
+          "id": "io.github.iammhador.claude-pulse",
+          "soundVolume": "40"
         }
       ],
       "right": [
@@ -93,6 +94,9 @@
         },
         {
           "id": "omarchy.tray"
+        },
+        {
+          "id": "robi.lifeos"
         },
         {
           "id": "omarchy.camera"

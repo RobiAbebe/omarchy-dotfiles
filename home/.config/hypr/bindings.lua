@@ -75,3 +75,15 @@ if o.dictation_installed and o.dictation_installed() then
   o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
+
+
+-- [lifeos] (added for ~/Work/lifeos; remove this block to undo)
+-- Super + Alt + Space opens Life OS quick capture: type anything and Claude
+-- turns it into proposals that wait for you in Life OS.
+o.bind("SUPER + ALT + SPACE", "Life OS quick capture", os.getenv("HOME") .. "/.local/bin/lifeos quick")
+o.window({ class = "^lifeos$", title = "^Life OS Capture$" }, { float = true, center = true, pin = true, size = { 620, 168 } })
+-- [/lifeos]
+
+-- oma-ai (managed by oma-ai bin/install)
+o.bind("Control_R", "Oma AI: double-tap to ask about the screen", "oma-ai tap", { release = true, ignore_mods = true, non_consuming = true })
+hl.layer_rule({ match = { namespace = "^oma-ai$" }, no_anim = true, animation = "none" })

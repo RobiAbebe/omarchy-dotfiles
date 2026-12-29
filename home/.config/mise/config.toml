@@ -3,3 +3,4 @@
 
 [tools]
 node = "26.13.1"
+rust = "stable"
